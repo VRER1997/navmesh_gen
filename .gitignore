@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+
+# Generated navmesh files
+*.navmesh
+*.report.json
+
+# Data (downloaded/generated)
+room_102344193/
