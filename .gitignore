@@ -6,9 +6,13 @@ __pycache__/
 *.pyc
 *.egg-info/
 
-# Generated navmesh files
+# Generated navmesh files (except committed output)
 *.navmesh
+!room_102344193/output/*.navmesh
 *.report.json
+!room_102344193/output/*.report.json
 
 # Data (downloaded/generated)
 room_102344193/
+!room_102344193/output/
+!room_102344193/output/*
