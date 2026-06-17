@@ -1,0 +1,42 @@
+{
+    "up": [
+        0.0,
+        1.0,
+        0.0
+    ],
+    "front": [
+        0.0,
+        0.0,
+        -1.0
+    ],
+    "render_asset": "8df45b4963699bb2f2340149b79a7229d3048184.glb",
+    "collision_asset": "8df45b4963699bb2f2340149b79a7229d3048184.collider.glb",
+    "semantic_id": 57,
+    "user_defined": {
+        "receptacle_mesh_8df45b4963699bb2f2340149b79a7229d3048184": {
+            "mesh_filepath": "8df45b4963699bb2f2340149b79a7229d3048184.filteredSupportSurface.glb",
+            "up": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "rotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "position": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "name": "receptacle_mesh_8df45b4963699bb2f2340149b79a7229d3048184"
+        }
+    }
+}

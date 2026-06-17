@@ -1,0 +1,15 @@
+{
+    "up": [
+        0.0,
+        1.0,
+        0.0
+    ],
+    "front": [
+        0.0,
+        0.0,
+        -1.0
+    ],
+    "render_asset": "1e0ece19554ca4590786059ecf15e49c5e5cf5f5.glb",
+    "collision_asset": "1e0ece19554ca4590786059ecf15e49c5e5cf5f5.collider.glb",
+    "semantic_id": 170
+}
