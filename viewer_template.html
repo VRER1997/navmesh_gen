@@ -8,16 +8,22 @@
   canvas { display: block; }
   .label { position: fixed; left: 8px; top: 6px; padding: 2px 8px; pointer-events: none;
            background: rgba(0,0,0,.5); border-radius: 4px; font-size: 13px; z-index: 2; }
-  #panel { position: fixed; top: 0; right: 0; width: 220px; height: 100%;
-           box-sizing: border-box; padding: 14px; z-index: 3; font-size: 13px;
-           background: rgba(20,20,20,.82); box-shadow: -2px 0 10px rgba(0,0,0,.45); }
-  #panel .panel-title { font-size: 14px; font-weight: 600; margin-bottom: 14px;
-           padding-bottom: 8px; border-bottom: 1px solid #444; }
-  #panel .row { margin-bottom: 18px; }
-  #panel .row > label { display: block; margin-bottom: 6px; color: #bbb; }
+  #panel { position: fixed; top: 0; right: 0; width: 300px; height: 100%;
+           box-sizing: border-box; padding: 12px; z-index: 3; font-size: 13px;
+           display: flex; flex-direction: column;
+           background: rgba(20,20,20,.85); box-shadow: -2px 0 10px rgba(0,0,0,.45); }
+  #panel .panel-title { font-size: 12px; font-weight: 600; text-transform: uppercase;
+           letter-spacing: .04em; color: #9aa; margin: 4px 0 8px;
+           padding-bottom: 5px; border-bottom: 1px solid #3a3a3a; }
+  #panel .row { margin-bottom: 8px; }
   #panel .ctrl { display: flex; align-items: center; gap: 8px; }
   #panel input[type=range] { flex: 1; min-width: 0; }
   #panel .check { display: flex; align-items: center; gap: 8px; color: #eee; cursor: pointer; }
+  #panel #infoTitle { margin-top: 12px; }
+  #info { flex: 1; overflow: auto; margin: 0; padding: 8px; border-radius: 4px;
+          background: rgba(0,0,0,.4); color: #bfe6cf; white-space: pre;
+          font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px;
+          line-height: 1.35; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -30,16 +36,16 @@
 <div class="label" id="legend">Scene graph + furnished room (roof clipped) — drag to orbit</div>
 <div id="panel">
   <div class="panel-title">Controls</div>
-  <div class="row">
-    <label for="clipRange">Roof clip y</label>
-    <div class="ctrl">
-      <input id="clipRange" type="range" min="0" max="4" step="0.05" value="2.4" />
-      <span id="clipVal">2.40</span>
-    </div>
+  <div class="row ctrl">
+    <span>Roof&nbsp;clip&nbsp;y</span>
+    <input id="clipRange" type="range" min="0" max="4" step="0.05" value="2.4" />
+    <span id="clipVal">2.40</span>
   </div>
   <div class="row">
     <label class="check"><input id="objLabelToggle" type="checkbox" checked /> Object labels</label>
   </div>
+  <div class="panel-title" id="infoTitle">Selected node (JSON)</div>
+  <pre id="info">Click a node (object / room / scene) to see its subtree.</pre>
 </div>
 
 <script type="module">
@@ -84,6 +90,7 @@ function applyClip(root) {
 const clipRange = document.getElementById('clipRange');
 const clipVal = document.getElementById('clipVal');
 const objLabelToggle = document.getElementById('objLabelToggle');
+const info = document.getElementById('info');
 clipRange.addEventListener('input', () => {
   clipPlane.constant = parseFloat(clipRange.value);
   clipVal.textContent = parseFloat(clipRange.value).toFixed(2);
@@ -136,7 +143,10 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   for (const r of g.nodes.rooms) {
     roomColor[r.id] = r.id === 'unassigned' ? 0x888888 : PALETTE[ci++ % PALETTE.length];
   }
-  const pos = {};  // node id -> THREE.Vector3
+  const pos = {};       // node id -> THREE.Vector3
+  const pickable = [];  // clickable node markers (carry userData.nodeId)
+  const objById = {}; for (const o of g.nodes.objects) objById[o.id] = o;
+  const roomById = {}; for (const r of g.nodes.rooms) roomById[r.id] = r;
 
   // object nodes at real positions (markers sit at their furniture)
   const objGeo = new THREE.SphereGeometry(0.08, 12, 12);
@@ -148,7 +158,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     const m = new THREE.Mesh(objGeo, new THREE.MeshStandardMaterial({
       color: roomColor[o.room] || 0xffffff,
       emissive: roomColor[o.room] || 0xffffff, emissiveIntensity: 0.4 }));
-    m.position.copy(p); scene.add(m);
+    m.position.copy(p); m.userData.nodeId = o.id; pickable.push(m); scene.add(m);
     const lab = textSprite(o.category, 0.16);
     lab.position.copy(p).add(new THREE.Vector3(0, 0.16, 0));
     lab.visible = objLabelToggle.checked;
@@ -166,7 +176,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     pos[r.id] = p;
     const m = new THREE.Mesh(roomGeo, new THREE.MeshStandardMaterial({
       color: roomColor[r.id], emissive: roomColor[r.id], emissiveIntensity: 0.5 }));
-    m.position.copy(p); scene.add(m);
+    m.position.copy(p); m.userData.nodeId = r.id; pickable.push(m); scene.add(m);
     const lab = textSprite(r.type, 0.34);
     lab.position.copy(p).add(new THREE.Vector3(0, 0.4, 0));
     scene.add(lab);
@@ -178,7 +188,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   const sm = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16),
     new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff,
       emissiveIntensity: 0.4 }));
-  sm.position.copy(center); scene.add(sm);
+  sm.position.copy(center); sm.userData.nodeId = 'scene'; pickable.push(sm); scene.add(sm);
 
   // hierarchy edges (drawn on top so the tree stays readable through furniture)
   const pts = [];
@@ -205,6 +215,39 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
       scene.add(m);
     }, undefined, err => console.error('object GLB failed', o.render_asset, err));
   }
+
+  // Build the scene_graph JSON subtree rooted at a node (self + descendants).
+  function roomSubtree(r) {
+    return Object.assign({}, r, { objects: r.object_ids.map(id => objById[id]) });
+  }
+  function subtree(id) {
+    if (id === 'scene') {
+      return Object.assign({}, g.nodes.scene,
+        { rooms: g.nodes.rooms.map(roomSubtree) });
+    }
+    if (roomById[id]) return roomSubtree(roomById[id]);
+    return objById[id];
+  }
+
+  // Click a node marker -> show its subtree JSON (ignore camera drags).
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let selected = null, down = null;
+  renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
+    down = null;
+    if (moved > 5) return;                       // was an orbit drag, not a click
+    ndc.set(e.clientX / window.innerWidth * 2 - 1,
+            -(e.clientY / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(pickable, false)[0];
+    if (!hit) return;
+    if (selected) selected.scale.setScalar(1);
+    selected = hit.object; selected.scale.setScalar(1.8);
+    info.textContent = JSON.stringify(subtree(hit.object.userData.nodeId), null, 2);
+  });
 }).catch(err => console.error('scene_graph.json load failed', err));
 
 function onResize() {
