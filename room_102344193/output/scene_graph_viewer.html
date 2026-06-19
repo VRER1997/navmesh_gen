@@ -8,10 +8,16 @@
   canvas { display: block; }
   .label { position: fixed; left: 8px; top: 6px; padding: 2px 8px; pointer-events: none;
            background: rgba(0,0,0,.5); border-radius: 4px; font-size: 13px; z-index: 2; }
-  #clip { position: fixed; right: 10px; top: 10px; z-index: 3;
-          background: rgba(0,0,0,.6); padding: 8px 10px; border-radius: 6px;
-          font-size: 12px; display: flex; align-items: center; gap: 8px; }
-  #clip input { width: 160px; }
+  #panel { position: fixed; top: 0; right: 0; width: 220px; height: 100%;
+           box-sizing: border-box; padding: 14px; z-index: 3; font-size: 13px;
+           background: rgba(20,20,20,.82); box-shadow: -2px 0 10px rgba(0,0,0,.45); }
+  #panel .panel-title { font-size: 14px; font-weight: 600; margin-bottom: 14px;
+           padding-bottom: 8px; border-bottom: 1px solid #444; }
+  #panel .row { margin-bottom: 18px; }
+  #panel .row > label { display: block; margin-bottom: 6px; color: #bbb; }
+  #panel .ctrl { display: flex; align-items: center; gap: 8px; }
+  #panel input[type=range] { flex: 1; min-width: 0; }
+  #panel .check { display: flex; align-items: center; gap: 8px; color: #eee; cursor: pointer; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -22,11 +28,19 @@
 </head>
 <body>
 <div class="label" id="legend">Scene graph + furnished room (roof clipped) — drag to orbit</div>
-<div id="clip"><span>roof clip&nbsp;y</span>
-  <input id="clipRange" type="range" min="0" max="4" step="0.05" value="2.4" />
-  <span id="clipVal">2.40</span>
-  <label style="margin-left:8px; cursor:pointer;">
-    <input id="objLabelToggle" type="checkbox" checked /> obj labels</label></div>
+<div id="panel">
+  <div class="panel-title">Controls</div>
+  <div class="row">
+    <label for="clipRange">Roof clip y</label>
+    <div class="ctrl">
+      <input id="clipRange" type="range" min="0" max="4" step="0.05" value="2.4" />
+      <span id="clipVal">2.40</span>
+    </div>
+  </div>
+  <div class="row">
+    <label class="check"><input id="objLabelToggle" type="checkbox" checked /> Object labels</label>
+  </div>
+</div>
 
 <script type="module">
 import * as THREE from 'three';
