@@ -34,6 +34,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 
 const PALETTE = [0xe6194b,0x3cb44b,0xffe119,0x4363d8,0xf58231,
                  0x911eb4,0x46f0f0,0xf032e6,0xbcf60c,0xfabebe];
+const NODE_LIFT = 0.5;   // raise the whole graph so markers clear the furniture
 
 // Single full-screen scene + camera: the graph nodes and the furnished room
 // share ONE 3D space (no split viewports). One OrbitControls drives the camera.
@@ -118,7 +119,8 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   // object nodes at real positions (markers sit at their furniture)
   const objGeo = new THREE.SphereGeometry(0.08, 12, 12);
   for (const o of g.nodes.objects) {
-    const p = new THREE.Vector3(o.translation[0], o.translation[1], o.translation[2]);
+    const p = new THREE.Vector3(
+      o.translation[0], o.translation[1] + NODE_LIFT, o.translation[2]);
     pos[o.id] = p;
     const m = new THREE.Mesh(objGeo, new THREE.MeshStandardMaterial({
       color: roomColor[o.room] || 0xffffff,
@@ -127,7 +129,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   }
   // room nodes float above the room; scene node highest
   const ys = g.nodes.objects.map(o => o.translation[1]);
-  const roomY = (ys.length ? Math.max(...ys) : 0) + 1.0;
+  const roomY = (ys.length ? Math.max(...ys) : 0) + 1.0 + NODE_LIFT;
   const roomGeo = new THREE.SphereGeometry(0.22, 16, 16);
   for (const r of g.nodes.rooms) {
     const p = new THREE.Vector3(r.centroid[0], roomY, r.centroid[2]);
