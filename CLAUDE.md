@@ -40,6 +40,8 @@ python -m http.server 8000
 
 ### Scene-graph MCP service + chat (separate `scenegraph` env)
 
+Detailed Chinese guide: [`docs/mcp_service_guide.md`](docs/mcp_service_guide.md).
+
 The MCP service and chat backend live in `mcp_service/` and run in a **dedicated
 Python 3.11 conda env** (`scenegraph`) — the habitat env is 3.9 but the MCP SDK
 needs ≥3.10, and the service only reads `scene_graph.json` (no habitat).
