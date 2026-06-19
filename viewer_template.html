@@ -37,6 +37,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 
 const PALETTE = [0xe6194b,0x3cb44b,0xffe119,0x4363d8,0xf58231,
                  0x911eb4,0x46f0f0,0xf032e6,0xbcf60c,0xfabebe];
@@ -157,6 +158,12 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
 }).catch(err => console.error('scene_graph.json load failed', err));
 
 const loader = new GLTFLoader();
+// ~75/95 HSSD object GLBs use KHR_texture_basisu (KTX2). Without a KTX2Loader,
+// those loads reject and the objects never appear, so register the transcoder.
+const ktx2 = new KTX2Loader()
+  .setTranscoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/basis/')
+  .detectSupport(renderer);
+loader.setKTX2Loader(ktx2);
 
 // Stage shell: clipped, and used to calibrate the slider to the real ceiling.
 loader.load('../hssd-hab/stages/102344193.glb',
