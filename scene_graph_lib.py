@@ -53,6 +53,7 @@ MARKER_WEIGHT = {
 PRIORITY = ["bathroom", "kitchen", "bedroom", "nursery", "laundry",
             "game_room", "closet", "living_room", "balcony"]
 
+
 def load_lexicon(path):
     data = json.load(open(path))
     return {c["id"]: c["name"] for c in data["classes"]}
@@ -113,9 +114,16 @@ def parse_metadata_csv(path):
 
 
 def _try_download_metadata(dest, url=HSSD_METADATA_URL, timeout=10):
-    """Best-effort download of HSSD metadata; returns True on success."""
+    """Best-effort download of HSSD metadata; returns True on success.
+
+    Uses urlopen(timeout=...) so a slow/dead host fails fast instead of
+    hanging (urlretrieve ignores any timeout).
+    """
     try:
-        urllib.request.urlretrieve(url, dest)  # noqa: S310
+        with urllib.request.urlopen(url, timeout=timeout) as resp:  # noqa: S310
+            data = resp.read()
+        with open(dest, "wb") as f:
+            f.write(data)
         return os.path.getsize(dest) > 0
     except Exception:
         return False
