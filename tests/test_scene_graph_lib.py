@@ -22,6 +22,28 @@ def test_load_objects_count_and_fields():
     assert len(named) == 72, len(named)
 
 
+@test
+def test_parse_metadata_csv(tmpdir=None):
+    import tempfile
+    csv = "id,wnsynsetkey,main_category\nAAA,foo.n.01,sofa\nBBB,bar.n.01,lamp\n"
+    p = os.path.join(tempfile.gettempdir(), "objects_test.csv")
+    open(p, "w").write(csv)
+    m = sg.parse_metadata_csv(p)
+    assert m == {"AAA": "sofa", "BBB": "lamp"}, m
+
+
+@test
+def test_recover_categories_fills_unknown():
+    objs = [
+        {"id": "obj_0", "template": "AAA", "category": "unknown", "semantic_id": None},
+        {"id": "obj_1", "template": "CCC", "category": "seat", "semantic_id": 243},
+    ]
+    n = sg.recover_categories(objs, mapping={"AAA": "sofa", "CCC": "wrong"})
+    assert n == 1, n
+    assert objs[0]["category"] == "sofa"
+    assert objs[1]["category"] == "seat"   # already known, untouched
+
+
 def main():
     for fn in TESTS:
         fn(); print("PASS", fn.__name__)

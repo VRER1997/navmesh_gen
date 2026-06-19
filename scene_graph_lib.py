@@ -82,3 +82,66 @@ def load_objects(scene_json, sem_ids, lexicon):
             "scale": list(o.get("non_uniform_scale", [1.0, 1.0, 1.0])),
         })
     return objs
+
+
+import csv as _csv
+import urllib.request
+
+HSSD_METADATA_URL = (
+    "https://huggingface.co/datasets/hssd/hssd-hab/resolve/main/semantics/objects.csv"
+)
+
+
+def parse_metadata_csv(path):
+    """Parse an HSSD object metadata CSV into {object_hash: category}.
+
+    Auto-detects an id-like column and a category-like column.
+    """
+    rows = list(_csv.DictReader(open(path, newline="")))
+    if not rows:
+        return {}
+    cols = rows[0].keys()
+    id_col = next((c for c in cols if c.lower() in ("id", "object_id", "hash", "name")), None)
+    cat_col = next((c for c in cols if "categor" in c.lower()), None)
+    if id_col is None or cat_col is None:
+        return {}
+    out = {}
+    for r in rows:
+        k, v = r.get(id_col), r.get(cat_col)
+        if k and v:
+            out[k] = v
+    return out
+
+
+def _try_download_metadata(dest, url=HSSD_METADATA_URL, timeout=10):
+    """Best-effort download of HSSD metadata; returns True on success."""
+    try:
+        urllib.request.urlretrieve(url, dest)  # noqa: S310
+        return os.path.getsize(dest) > 0
+    except Exception:
+        return False
+
+
+def load_recovery_mapping(metadata_csv=METADATA_CSV, allow_download=True):
+    """Return {hash: category} from a local CSV, downloading once if missing."""
+    if not os.path.exists(metadata_csv) and allow_download:
+        os.makedirs(os.path.dirname(metadata_csv), exist_ok=True)
+        _try_download_metadata(metadata_csv)
+    if os.path.exists(metadata_csv):
+        try:
+            return parse_metadata_csv(metadata_csv)
+        except Exception:
+            return {}
+    return {}
+
+
+def recover_categories(objs, mapping):
+    """Fill 'unknown' categories from mapping. Returns count recovered."""
+    n = 0
+    for o in objs:
+        if o["category"] == "unknown":
+            new = mapping.get(o["template"])
+            if new:
+                o["category"] = new
+                n += 1
+    return n
