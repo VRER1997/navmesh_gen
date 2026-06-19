@@ -812,12 +812,15 @@ Create `viewer_template.html`:
 <meta charset="utf-8" />
 <title>Scene Graph 102344193</title>
 <style>
-  body { margin: 0; font-family: sans-serif; background: #111; color: #eee; }
-  .panel { position: relative; width: 100vw; height: 50vh; }
-  .label { position: absolute; left: 8px; top: 6px; padding: 2px 8px;
-           background: rgba(0,0,0,.5); border-radius: 4px; font-size: 13px; z-index: 2; }
-  #divider { height: 2px; background: #444; }
+  body { margin: 0; font-family: sans-serif; background: #111; color: #eee; overflow: hidden; }
   canvas { display: block; }
+  /* Label overlays must not intercept drags: pointer-events none. */
+  .label { position: fixed; left: 8px; padding: 2px 8px; pointer-events: none;
+           background: rgba(0,0,0,.5); border-radius: 4px; font-size: 13px; z-index: 2; }
+  #topLabel { top: 6px; }
+  #botLabel { top: calc(50% + 6px); }
+  #divider { position: fixed; left: 0; right: 0; top: 50%; height: 2px;
+             background: #444; pointer-events: none; z-index: 2; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -827,9 +830,9 @@ Create `viewer_template.html`:
 </script>
 </head>
 <body>
-<div class="panel" id="topPanel"><div class="label">Scene graph nodes (real positions)</div></div>
+<div class="label" id="topLabel">Scene graph nodes (real positions)</div>
+<div class="label" id="botLabel">GLB stage shell</div>
 <div id="divider"></div>
-<div class="panel" id="botPanel"><div class="label">GLB stage shell</div></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -839,18 +842,31 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const PALETTE = [0xe6194b,0x3cb44b,0xffe119,0x4363d8,0xf58231,
                  0x911eb4,0x46f0f0,0xf032e6,0xbcf60c,0xfabebe];
 
-function makeRenderer(el) {
-  const r = new THREE.WebGLRenderer({ antialias: true });
-  r.setSize(el.clientWidth, el.clientHeight);
-  r.setPixelRatio(window.devicePixelRatio);
-  el.appendChild(r.domElement);
-  return r;
+// Single canvas, single camera, single OrbitControls. The window is split into
+// two stacked viewports (scissor regions) that render two scenes from the SAME
+// camera, so dragging anywhere orbits both halves in lockstep.
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+function halfAspect() { return window.innerWidth / (window.innerHeight / 2); }
+const camera = new THREE.PerspectiveCamera(55, halfAspect(), 0.05, 500);
+camera.position.set(-3, 12, 6);
+const controls = new OrbitControls(camera, renderer.domElement);
+
+const sceneTop = new THREE.Scene();   // scene-graph nodes
+const sceneBot = new THREE.Scene();   // GLB stage shell
+for (const s of [sceneTop, sceneBot]) {
+  s.add(new THREE.AmbientLight(0xffffff, 0.9));
+  const d = new THREE.DirectionalLight(0xffffff, 0.7); d.position.set(5, 10, 5);
+  s.add(d);
 }
 
 function textSprite(text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0,0,256,64);
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, 256, 64);
   ctx.font = '28px sans-serif'; ctx.fillStyle = '#fff';
   ctx.fillText(text, 8, 42);
   const tex = new THREE.CanvasTexture(c);
@@ -858,29 +874,6 @@ function textSprite(text) {
   spr.scale.set(1.2, 0.3, 1);
   return spr;
 }
-
-const top = document.getElementById('topPanel');
-const bot = document.getElementById('botPanel');
-const rTop = makeRenderer(top);
-const rBot = makeRenderer(bot);
-
-const aspect = top.clientWidth / top.clientHeight;
-const camera = new THREE.PerspectiveCamera(55, aspect, 0.05, 500);
-camera.position.set(-3, 12, 6);
-
-// One controls instance drives the shared camera; listen on both canvases.
-const controls = new OrbitControls(camera, rTop.domElement);
-const controls2 = new OrbitControls(camera, rBot.domElement);
-controls2.addEventListener('change', () => controls.update());
-
-const sceneTop = new THREE.Scene();
-const sceneBot = new THREE.Scene();
-sceneTop.add(new THREE.AmbientLight(0xffffff, 0.9));
-const d1 = new THREE.DirectionalLight(0xffffff, 0.7); d1.position.set(5,10,5);
-sceneTop.add(d1);
-sceneBot.add(new THREE.AmbientLight(0xffffff, 0.9));
-const d2 = new THREE.DirectionalLight(0xffffff, 0.7); d2.position.set(5,10,5);
-sceneBot.add(d2);
 
 fetch('./scene_graph.json').then(r => r.json()).then(g => {
   const roomColor = {}; let ci = 0;
@@ -908,12 +901,12 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     const m = new THREE.Mesh(roomGeo,
       new THREE.MeshStandardMaterial({ color: roomColor[r.id] }));
     m.position.copy(p); sceneTop.add(m);
-    const lab = textSprite(r.type); lab.position.copy(p).add(new THREE.Vector3(0,0.4,0));
+    const lab = textSprite(r.type); lab.position.copy(p).add(new THREE.Vector3(0, 0.4, 0));
     sceneTop.add(lab);
   }
   const sc = g.nodes.scene.bbox;
   const center = new THREE.Vector3(
-    (sc.min[0]+sc.max[0])/2, roomY + 1.5, (sc.min[2]+sc.max[2])/2);
+    (sc.min[0] + sc.max[0]) / 2, roomY + 1.5, (sc.min[2] + sc.max[2]) / 2);
   pos['scene'] = center;
   const sm = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16),
     new THREE.MeshStandardMaterial({ color: 0xffffff }));
@@ -930,27 +923,36 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
 
   controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
   controls.update();
-});
+}).catch(err => console.error('scene_graph.json load failed', err));
 
 new GLTFLoader().load('../hssd-hab/stages/102344193.glb',
   gltf => sceneBot.add(gltf.scene),
   undefined,
   err => console.error('GLB load failed', err));
 
-function resize() {
-  for (const [el, r] of [[top, rTop], [bot, rBot]]) {
-    r.setSize(el.clientWidth, el.clientHeight);
-  }
-  camera.aspect = top.clientWidth / top.clientHeight;
+function onResize() {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = halfAspect();
   camera.updateProjectionMatrix();
 }
-window.addEventListener('resize', resize);
+window.addEventListener('resize', onResize);
+
+function renderSplit() {
+  const w = window.innerWidth, h = window.innerHeight, half = Math.floor(h / 2);
+  renderer.setScissorTest(true);
+  // WebGL viewport origin is bottom-left, so the top half is the upper region.
+  renderer.setViewport(0, half, w, h - half);
+  renderer.setScissor(0, half, w, h - half);
+  renderer.render(sceneTop, camera);
+  renderer.setViewport(0, 0, w, half);
+  renderer.setScissor(0, 0, w, half);
+  renderer.render(sceneBot, camera);
+}
 
 function animate() {
   requestAnimationFrame(animate);
   controls.update();
-  rTop.render(sceneTop, camera);
-  rBot.render(sceneBot, camera);
+  renderSplit();
 }
 animate();
 </script>
