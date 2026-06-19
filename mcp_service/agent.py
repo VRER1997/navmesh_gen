@@ -58,12 +58,17 @@ async def _run_openai(prompt, tools_openai, call_tool, lang="zh", max_steps=5):
     messages = [{"role": "system", "content": SYSTEM_PROMPT.get(lang, SYSTEM_PROMPT["zh"])},
                 {"role": "user", "content": prompt}]
     trace = []
+    reasoning_parts = []
     for _ in range(max_steps):
         resp = await client.chat.completions.create(
             model=model, messages=messages, tools=tools_openai, tool_choice="auto")
         msg = resp.choices[0].message
+        rc = _reasoning_of(msg)
+        if rc:
+            reasoning_parts.append(rc)
         if not msg.tool_calls:
-            return {"answer": msg.content or "", "tool_calls": trace, "mode": "openai"}
+            return {"answer": msg.content or "", "tool_calls": trace, "mode": "openai",
+                    "reasoning": "\n\n".join(reasoning_parts)}
         messages.append({"role": "assistant", "content": msg.content,
                          "tool_calls": [tc.model_dump() for tc in msg.tool_calls]})
         for tc in msg.tool_calls:
@@ -75,7 +80,22 @@ async def _run_openai(prompt, tools_openai, call_tool, lang="zh", max_steps=5):
             trace.append({"name": tc.function.name, "arguments": args, "result": result})
             messages.append({"role": "tool", "tool_call_id": tc.id,
                              "content": json.dumps(result, ensure_ascii=False)})
-    return {"answer": "(stopped after max tool steps)", "tool_calls": trace, "mode": "openai"}
+    return {"answer": "(stopped after max tool steps)", "tool_calls": trace, "mode": "openai",
+            "reasoning": "\n\n".join(reasoning_parts)}
+
+
+def _reasoning_of(msg):
+    """Extract a reasoning/thinking trace from a chat message, if the model emits one.
+
+    Reasoning models (e.g. DeepSeek) put it in `reasoning_content`; some use
+    `reasoning`. The OpenAI SDK keeps unknown fields in `model_extra`.
+    """
+    for attr in ("reasoning_content", "reasoning"):
+        v = getattr(msg, attr, None)
+        if v:
+            return v
+    extra = getattr(msg, "model_extra", None) or {}
+    return extra.get("reasoning_content") or extra.get("reasoning")
 
 
 # --------------------------------------------------------------------------- #
@@ -108,7 +128,7 @@ async def _run_fallback(prompt, call_tool, lang="zh"):
         return name_of(room_type_of.get(rid, rid))
 
     def done(answer):
-        return {"answer": answer, "tool_calls": trace, "mode": "fallback"}
+        return {"answer": answer, "tool_calls": trace, "mode": "fallback", "reasoning": ""}
 
     # 1) list rooms
     if any(h in p for h in LIST_HINTS):

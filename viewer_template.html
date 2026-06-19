@@ -37,6 +37,11 @@
   #chatlog .a { color: #e7f3ea; white-space: pre-wrap; }
   #chatlog .mcp { color: #9bb39b; font-size: 11px; white-space: pre-wrap;
                   border-left: 2px solid #3a3a3a; padding-left: 6px; margin: 2px 0 6px; }
+  #chatlog details.think { margin: 2px 0 4px; }
+  #chatlog details.think summary { color: #c8a6d6; cursor: pointer; font-size: 11px; }
+  #chatlog .thinktext { color: #b89cc4; white-space: pre-wrap; font-size: 11px;
+                        max-height: 180px; overflow: auto; margin-top: 3px;
+                        border-left: 2px solid #5a3a5a; padding-left: 6px; }
   #chatrow { display: flex; gap: 6px; margin-top: 6px; }
   #chatInput { flex: 1; min-width: 0; padding: 5px; }
   #chatSend { padding: 5px 10px; border: none; border-radius: 4px;
@@ -390,6 +395,17 @@ async function ask() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     pending.textContent = 'LLM (' + d.mode + '): ' + d.answer;
+    if (d.reasoning && d.reasoning.trim()) {
+      const det = document.createElement('details'); det.className = 'think';
+      const sum = document.createElement('summary');
+      sum.textContent = '💭 思考过程 (thinking — 已触发)';
+      const body = document.createElement('div'); body.className = 'thinktext';
+      body.textContent = d.reasoning;
+      det.appendChild(sum); det.appendChild(body);
+      chatlog.appendChild(det); chatlog.scrollTop = chatlog.scrollHeight;
+    } else if (d.mode === 'openai') {
+      chatLine('mcp', '(无思考内容返回 — 未触发 thinking)');
+    }
     if (d.tool_calls && d.tool_calls.length) {
       const t = d.tool_calls.map(c =>
         '• ' + c.name + '(' + JSON.stringify(c.arguments) + ') → ' +
