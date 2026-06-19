@@ -152,6 +152,13 @@ def test_build_graph_structure():
     assert g["stats"]["unknown_categories"] == 1
     # render_asset key is always present on object nodes (None when unresolved)
     assert all("render_asset" in o for o in g["nodes"]["objects"])
+    # bbox_3d present on every node; degenerate point box when aabb is missing
+    o0 = next(o for o in g["nodes"]["objects"] if o["id"] == "obj_0")
+    assert o0["bbox_3d"] == {"min": [0, 0, 0], "max": [0, 0, 0]}, o0["bbox_3d"]
+    # room bbox_3d encloses its members (obj_0 @ origin, obj_1 @ [1,0,1])
+    assert r5["bbox_3d"] == {"min": [0, 0, 0], "max": [1, 0, 1]}, r5["bbox_3d"]
+    # scene bbox_3d encloses everything incl. obj_2 @ [50,0,50]
+    assert g["nodes"]["scene"]["bbox_3d"] == {"min": [0, 0, 0], "max": [50, 0, 50]}
 
 
 @test

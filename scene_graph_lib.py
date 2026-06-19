@@ -292,6 +292,24 @@ def _centroid(objs):
     return arr.mean(axis=0).tolist()
 
 
+def _obj_box(o):
+    """An object's 3D bbox: its world AABB, else a degenerate point box."""
+    if o.get("aabb"):
+        return o["aabb"]
+    t = o["translation"]
+    return {"min": list(t), "max": list(t)}
+
+
+def _union_bbox(boxes):
+    """Union of {min,max} boxes, or None if none are usable."""
+    boxes = [b for b in boxes if b]
+    if not boxes:
+        return None
+    mn = np.min([b["min"] for b in boxes], axis=0).tolist()
+    mx = np.max([b["max"] for b in boxes], axis=0).tolist()
+    return {"min": mn, "max": mx}
+
+
 def build_graph(objs, rooms):
     """Assemble the Scene -> Room -> Object graph dict."""
     by_room = {}
@@ -316,6 +334,7 @@ def build_graph(objs, rooms):
             box_xz = [[xmin, zmin], [xmax, zmax]]
         room_nodes.append({
             "id": rid, "type": rtype, "bbox_xz": box_xz,
+            "bbox_3d": _union_bbox([_obj_box(m) for m in members]),
             "centroid": _centroid(members),
             "object_ids": [m["id"] for m in members],
         })
@@ -327,12 +346,13 @@ def build_graph(objs, rooms):
         "id": o["id"], "category": o["category"], "semantic_id": o["semantic_id"],
         "template": o["template"], "translation": o["translation"],
         "rotation": o["rotation"], "scale": o["scale"],
-        "aabb": o.get("aabb"), "render_asset": o.get("render_asset"),
-        "room": o["room"],
+        "aabb": o.get("aabb"), "bbox_3d": _obj_box(o),
+        "render_asset": o.get("render_asset"), "room": o["room"],
     } for o in objs]
 
     trans = np.array([o["translation"] for o in objs], float)
     scene_bbox = {"min": trans.min(axis=0).tolist(), "max": trans.max(axis=0).tolist()}
+    scene_bbox_3d = _union_bbox([_obj_box(o) for o in objs])
 
     stats = {
         "num_objects": len(objs),
@@ -345,7 +365,7 @@ def build_graph(objs, rooms):
         "scene_id": SCENE_ID,
         "stats": stats,
         "nodes": {
-            "scene": {"id": "scene", "bbox": scene_bbox,
+            "scene": {"id": "scene", "bbox": scene_bbox, "bbox_3d": scene_bbox_3d,
                       "rooms": [r["id"] for r in room_nodes]},
             "rooms": room_nodes,
             "objects": obj_nodes,

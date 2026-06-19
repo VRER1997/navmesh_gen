@@ -230,9 +230,22 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   }
 
   // Click a node marker -> show its subtree JSON (ignore camera drags).
+  const rawNode = id =>
+    id === 'scene' ? g.nodes.scene : (roomById[id] || objById[id]);
+
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  let selected = null, down = null;
+  let selected = null, down = null, bboxHelper = null;
+  function showBBox(node) {
+    if (bboxHelper) { scene.remove(bboxHelper); bboxHelper.geometry.dispose(); bboxHelper = null; }
+    if (!node || !node.bbox_3d) return;
+    const b = node.bbox_3d;
+    const box = new THREE.Box3(new THREE.Vector3(b.min[0], b.min[1], b.min[2]),
+                               new THREE.Vector3(b.max[0], b.max[1], b.max[2]));
+    bboxHelper = new THREE.Box3Helper(box, 0xffee33);
+    bboxHelper.material.depthTest = false;       // always visible through furniture
+    scene.add(bboxHelper);
+  }
   renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   renderer.domElement.addEventListener('pointerup', e => {
     if (!down) return;
@@ -246,7 +259,9 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     if (!hit) return;
     if (selected) selected.scale.setScalar(1);
     selected = hit.object; selected.scale.setScalar(1.8);
-    info.textContent = JSON.stringify(subtree(hit.object.userData.nodeId), null, 2);
+    const id = hit.object.userData.nodeId;
+    info.textContent = JSON.stringify(subtree(id), null, 2);
+    showBBox(rawNode(id));
   });
 }).catch(err => console.error('scene_graph.json load failed', err));
 
