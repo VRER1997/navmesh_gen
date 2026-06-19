@@ -8,10 +8,14 @@
   canvas { display: block; }
   .label { position: fixed; left: 8px; top: 6px; padding: 2px 8px; pointer-events: none;
            background: rgba(0,0,0,.5); border-radius: 4px; font-size: 13px; z-index: 2; }
-  #panel { position: fixed; top: 0; right: 0; width: 300px; height: 100%;
-           box-sizing: border-box; padding: 12px; z-index: 3; font-size: 13px;
+  #panel { position: fixed; top: 0; right: 0; width: 380px; height: 100%;
+           box-sizing: border-box; padding: 12px 12px 12px 16px; z-index: 3; font-size: 13px;
            display: flex; flex-direction: column;
            background: rgba(20,20,20,.85); box-shadow: -2px 0 10px rgba(0,0,0,.45); }
+  /* drag handle on the panel's left edge to resize its width */
+  #panelResize { position: absolute; left: 0; top: 0; height: 100%; width: 6px;
+                 cursor: ew-resize; background: transparent; }
+  #panelResize:hover, #panelResize.active { background: #2d6cdf; }
   #panel .panel-title { font-size: 12px; font-weight: 600; text-transform: uppercase;
            letter-spacing: .04em; color: #9aa; margin: 4px 0 8px;
            padding-bottom: 5px; border-bottom: 1px solid #3a3a3a; }
@@ -48,6 +52,7 @@
 <body>
 <div class="label" id="legend">Scene graph + furnished room (roof clipped) — drag to orbit</div>
 <div id="panel">
+  <div id="panelResize" title="drag to resize"></div>
   <div class="panel-title">Controls</div>
   <div class="row ctrl">
     <span>Roof&nbsp;clip&nbsp;y</span>
@@ -400,6 +405,28 @@ async function ask() {
 }
 chatSend.addEventListener('click', ask);
 chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+
+// --- Resizable right panel (drag the left-edge handle) ---
+const panel = document.getElementById('panel');
+const panelResize = document.getElementById('panelResize');
+let resizing = false;
+panelResize.addEventListener('pointerdown', e => {
+  resizing = true; panelResize.classList.add('active');
+  panelResize.setPointerCapture(e.pointerId);
+  document.body.style.userSelect = 'none';
+  e.preventDefault();
+});
+window.addEventListener('pointermove', e => {
+  if (!resizing) return;
+  let w = window.innerWidth - e.clientX;
+  w = Math.max(240, Math.min(window.innerWidth - 80, w));
+  panel.style.width = w + 'px';
+});
+window.addEventListener('pointerup', () => {
+  if (!resizing) return;
+  resizing = false; panelResize.classList.remove('active');
+  document.body.style.userSelect = '';
+});
 </script>
 </body>
 </html>
