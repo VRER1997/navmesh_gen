@@ -145,3 +145,24 @@ def recover_categories(objs, mapping):
                 o["category"] = new
                 n += 1
     return n
+
+
+def point_in_box(x, z, box):
+    xmin, xmax, zmin, zmax = box
+    return xmin <= x <= xmax and zmin <= z <= zmax
+
+
+def box_area(box):
+    xmin, xmax, zmin, zmax = box
+    return abs((xmax - xmin) * (zmax - zmin))
+
+
+def assign_rooms(objs, rooms):
+    """Set obj['room'] to the smallest containing room, else 'unassigned'."""
+    for o in objs:
+        x, z = o["translation"][0], o["translation"][2]
+        hits = [r for r in rooms if point_in_box(x, z, r["box"])]
+        if hits:
+            o["room"] = min(hits, key=lambda r: box_area(r["box"]))["id"]
+        else:
+            o["room"] = "unassigned"

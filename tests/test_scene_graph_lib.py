@@ -44,6 +44,31 @@ def test_recover_categories_fills_unknown():
     assert objs[1]["category"] == "seat"   # already known, untouched
 
 
+@test
+def test_point_in_box_and_area():
+    box = (-1.0, 1.0, -2.0, 2.0)   # xmin,xmax,zmin,zmax
+    assert sg.point_in_box(0.0, 0.0, box)
+    assert not sg.point_in_box(5.0, 0.0, box)
+    assert abs(sg.box_area(box) - 8.0) < 1e-9
+
+
+@test
+def test_assign_rooms_point_smallest_box_and_unassigned():
+    rooms = [
+        {"id": "big", "box": (-10.0, 10.0, -10.0, 10.0)},
+        {"id": "small", "box": (-1.0, 1.0, -1.0, 1.0)},
+    ]
+    objs = [
+        {"id": "a", "translation": [0.0, 0.5, 0.0]},   # inside both -> smallest
+        {"id": "b", "translation": [5.0, 0.5, 5.0]},   # only big
+        {"id": "c", "translation": [99.0, 0.5, 99.0]}, # none
+    ]
+    sg.assign_rooms(objs, rooms)
+    assert objs[0]["room"] == "small"
+    assert objs[1]["room"] == "big"
+    assert objs[2]["room"] == "unassigned"
+
+
 def main():
     for fn in TESTS:
         fn(); print("PASS", fn.__name__)
