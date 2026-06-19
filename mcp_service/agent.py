@@ -57,8 +57,14 @@ async def _run_openai(prompt, tools_openai, call_tool, lang="zh", max_steps=5):
     client = AsyncOpenAI(base_url=base, api_key=key)
     messages = [{"role": "system", "content": SYSTEM_PROMPT.get(lang, SYSTEM_PROMPT["zh"])},
                 {"role": "user", "content": prompt}]
-    trace = []
+    trace = []          # tool calls only (back-compat)
+    events = []         # ordered timeline: {"type":"think"|"tool", ...}
     reasoning_parts = []
+
+    def result(answer):
+        return {"answer": answer, "tool_calls": trace, "events": events,
+                "reasoning": "\n\n".join(reasoning_parts), "mode": "openai"}
+
     for _ in range(max_steps):
         resp = await client.chat.completions.create(
             model=model, messages=messages, tools=tools_openai, tool_choice="auto")
@@ -66,22 +72,23 @@ async def _run_openai(prompt, tools_openai, call_tool, lang="zh", max_steps=5):
         rc = _reasoning_of(msg)
         if rc:
             reasoning_parts.append(rc)
+            events.append({"type": "think", "text": rc})   # thinking for THIS step
         if not msg.tool_calls:
-            return {"answer": msg.content or "", "tool_calls": trace, "mode": "openai",
-                    "reasoning": "\n\n".join(reasoning_parts)}
+            return result(msg.content or "")
         messages.append({"role": "assistant", "content": msg.content,
                          "tool_calls": [tc.model_dump() for tc in msg.tool_calls]})
-        for tc in msg.tool_calls:
+        for tc in msg.tool_calls:                           # calls this step decided on
             try:
                 args = json.loads(tc.function.arguments or "{}")
             except json.JSONDecodeError:
                 args = {}
-            result = await call_tool(tc.function.name, args)
-            trace.append({"name": tc.function.name, "arguments": args, "result": result})
+            res = await call_tool(tc.function.name, args)
+            trace.append({"name": tc.function.name, "arguments": args, "result": res})
+            events.append({"type": "tool", "name": tc.function.name,
+                           "arguments": args, "result": res})
             messages.append({"role": "tool", "tool_call_id": tc.id,
-                             "content": json.dumps(result, ensure_ascii=False)})
-    return {"answer": "(stopped after max tool steps)", "tool_calls": trace, "mode": "openai",
-            "reasoning": "\n\n".join(reasoning_parts)}
+                             "content": json.dumps(res, ensure_ascii=False)})
+    return result("(stopped after max tool steps)")
 
 
 def _reasoning_of(msg):
@@ -128,7 +135,9 @@ async def _run_fallback(prompt, call_tool, lang="zh"):
         return name_of(room_type_of.get(rid, rid))
 
     def done(answer):
-        return {"answer": answer, "tool_calls": trace, "mode": "fallback", "reasoning": ""}
+        events = [{"type": "tool", **c} for c in trace]
+        return {"answer": answer, "tool_calls": trace, "events": events,
+                "mode": "fallback", "reasoning": ""}
 
     # 1) list rooms
     if any(h in p for h in LIST_HINTS):
