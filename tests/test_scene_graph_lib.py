@@ -82,6 +82,26 @@ def test_label_room_inference():
     assert sg.label_room(["carpet", "unknown"]) == "unknown_room"
 
 
+@test
+def test_transform_aabb_translate_scale():
+    lo, hi = sg.transform_aabb(
+        [-1, -1, -1], [1, 1, 1],
+        translation=[10, 0, 0], quat_wxyz=[1, 0, 0, 0], scale=[2, 2, 2])
+    assert all(abs(a - b) < 1e-6 for a, b in zip(lo, [8, -2, -2])), lo
+    assert all(abs(a - b) < 1e-6 for a, b in zip(hi, [12, 2, 2])), hi
+
+
+@test
+def test_transform_aabb_rotation_y90():
+    # 90deg about +Y: (x,y,z) -> (z, y, -x)
+    import math
+    q = [math.cos(math.pi / 4), 0, math.sin(math.pi / 4), 0]  # w,x,y,z
+    lo, hi = sg.transform_aabb([0, 0, 0], [2, 1, 1],
+                               translation=[0, 0, 0], quat_wxyz=q, scale=[1, 1, 1])
+    assert abs(lo[0] - 0) < 1e-6 and abs(hi[0] - 1) < 1e-6, (lo, hi)   # x from z[0,1]
+    assert abs(lo[2] + 2) < 1e-6 and abs(hi[2] - 0) < 1e-6, (lo, hi)   # z from -x[0,2]
+
+
 def main():
     for fn in TESTS:
         fn(); print("PASS", fn.__name__)

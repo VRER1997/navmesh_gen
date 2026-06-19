@@ -185,3 +185,62 @@ def label_room(categories):
         if rt in winners:
             return rt
     return winners[0]
+
+
+import numpy as np
+
+
+def _quat_to_matrix(q):
+    """q = [w, x, y, z] -> 3x3 rotation matrix."""
+    w, x, y, z = q
+    n = (w * w + x * x + y * y + z * z) ** 0.5
+    if n == 0:
+        return np.eye(3)
+    w, x, y, z = w / n, x / n, y / n, z / n
+    return np.array([
+        [1 - 2 * (y * y + z * z), 2 * (x * y - z * w),     2 * (x * z + y * w)],
+        [2 * (x * y + z * w),     1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+        [2 * (x * z - y * w),     2 * (y * z + x * w),     1 - 2 * (x * x + y * y)],
+    ])
+
+
+def transform_aabb(local_min, local_max, translation, quat_wxyz, scale):
+    """World-space AABB of a local AABB under scale, rotation, translation."""
+    lo = np.array(local_min, float)
+    hi = np.array(local_max, float)
+    corners = np.array([[lo[0] if i & 1 else hi[0],
+                         lo[1] if i & 2 else hi[1],
+                         lo[2] if i & 4 else hi[2]] for i in range(8)])
+    corners *= np.array(scale, float)
+    corners = corners @ _quat_to_matrix(quat_wxyz).T
+    corners += np.array(translation, float)
+    return corners.min(axis=0).tolist(), corners.max(axis=0).tolist()
+
+
+def load_local_aabb(glb_path):
+    """Local-space AABB (min,max) of a GLB via trimesh, or None if unavailable."""
+    try:
+        import trimesh
+        m = trimesh.load(glb_path, force="scene")
+        b = m.bounds            # (2,3): [min; max]
+        if b is None:
+            return None
+        return b[0].tolist(), b[1].tolist()
+    except Exception:
+        return None
+
+
+def compute_object_aabb(obj, objects_dir):
+    """World AABB dict {min,max} for an instance, or None on any failure."""
+    h = obj["template"]
+    candidates = glob.glob(os.path.join(objects_dir, "**", h + ".collider.glb"),
+                           recursive=True) or \
+                 glob.glob(os.path.join(objects_dir, "**", h + ".glb"), recursive=True)
+    if not candidates:
+        return None
+    local = load_local_aabb(candidates[0])
+    if local is None:
+        return None
+    lo, hi = transform_aabb(local[0], local[1], obj["translation"],
+                            obj["rotation"], obj["scale"])
+    return {"min": lo, "max": hi}
