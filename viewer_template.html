@@ -24,14 +24,14 @@
   #panel input[type=range] { flex: 1; min-width: 0; }
   #panel .check { display: flex; align-items: center; gap: 8px; color: #eee; cursor: pointer; }
   #panel #infoTitle { margin-top: 12px; }
-  #info { flex: 0 0 auto; height: 450px; overflow: auto; margin: 0; padding: 8px; border-radius: 4px;
+  #info { flex: 0 1 450px; min-height: 120px; overflow: auto; margin: 0; padding: 8px; border-radius: 4px;
           background: rgba(0,0,0,.4); color: #bfe6cf; white-space: pre;
           font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px;
           line-height: 1.35; }
   #saveJson { margin-top: 8px; padding: 7px; border: none; border-radius: 4px;
               background: #2d6cdf; color: #fff; font-size: 12px; cursor: pointer; }
   #saveJson:hover { background: #3b7bf0; }
-  #chatlog { margin-top: 6px; max-height: 150px; overflow: auto; padding: 6px;
+  #chatlog { margin-top: 6px; flex: 1 1 auto; min-height: 160px; overflow: auto; padding: 6px;
              border-radius: 4px; background: rgba(0,0,0,.3); font-size: 12px; }
   #chatlog .u { color: #9cf; margin: 4px 0 1px; }
   #chatlog .a { color: #e7f3ea; white-space: pre-wrap; }
