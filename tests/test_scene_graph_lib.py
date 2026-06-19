@@ -150,6 +150,22 @@ def test_build_graph_structure():
     assert g["stats"]["num_objects"] == 3
     assert g["stats"]["unassigned_objects"] == 1
     assert g["stats"]["unknown_categories"] == 1
+    # render_asset key is always present on object nodes (None when unresolved)
+    assert all("render_asset" in o for o in g["nodes"]["objects"])
+
+
+@test
+def test_resolve_render_asset_real_object():
+    """Resolves a real instance's render GLB to a path relative to OUTPUT_DIR."""
+    import json
+    inst = json.load(open(sg.SCENE_JSON))["object_instances"]
+    h = inst[0]["template_name"]
+    rel = sg.resolve_render_asset(h, sg.OBJECTS_DIR, sg.OUTPUT_DIR)
+    assert rel is not None
+    assert rel.endswith(h + ".glb") and not rel.endswith(".collider.glb")
+    assert rel.startswith("..")                    # output/ -> ../hssd-hab/...
+    # missing template resolves to None, not a crash
+    assert sg.resolve_render_asset("nope_no_such_hash", sg.OBJECTS_DIR, sg.OUTPUT_DIR) is None
 
 
 def main():

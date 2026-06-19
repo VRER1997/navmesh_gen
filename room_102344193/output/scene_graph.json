@@ -324,6 +324,7 @@
             -3.788014287446847
           ]
         },
+        "render_asset": "../hssd-hab/objects/3/3d779b56904aafa1c8f2412e4f5e4c4460098bb0.glb",
         "room": "room_2"
       },
       {
@@ -359,6 +360,7 @@
             -3.947727072686079
           ]
         },
+        "render_asset": "../hssd-hab/objects/b/b5061af764b94e966a35149eb419152f4a3687d1.glb",
         "room": "room_2"
       },
       {
@@ -394,6 +396,7 @@
             -0.6165628285590474
           ]
         },
+        "render_asset": "../hssd-hab/objects/c/cb47ce31bd4309c8b3c99a1d53db43f7046cb489.glb",
         "room": "unassigned"
       },
       {
@@ -429,6 +432,7 @@
             -6.166406439526458
           ]
         },
+        "render_asset": "../hssd-hab/objects/e/e4c49b444dda05bdac79ad01ec10f82b735b62a1.glb",
         "room": "room_4"
       },
       {
@@ -464,6 +468,7 @@
             -2.494222776745792
           ]
         },
+        "render_asset": "../hssd-hab/objects/8/8df45b4963699bb2f2340149b79a7229d3048184.glb",
         "room": "room_3"
       },
       {
@@ -499,6 +504,7 @@
             -3.3214706526639777
           ]
         },
+        "render_asset": "../hssd-hab/objects/1/1d438cf2a0be5706ffdbd1489fbfb27f712589a0.glb",
         "room": "room_2"
       },
       {
@@ -534,6 +540,7 @@
             -8.027410040921009
           ]
         },
+        "render_asset": "../hssd-hab/objects/2/2f4e1518e7dca8f8b31ced792313bd79e09e9011.glb",
         "room": "room_4"
       },
       {
@@ -569,6 +576,7 @@
             -3.688141045365015
           ]
         },
+        "render_asset": "../hssd-hab/objects/d/da29f67f9ed90652128b715ef29b0d1636da5d6a.glb",
         "room": "room_2"
       },
       {
@@ -604,6 +612,7 @@
             -1.3330057477600419
           ]
         },
+        "render_asset": "../hssd-hab/objects/a/a50665eb9bf6c57860330bc8f492760001163607.glb",
         "room": "room_3"
       },
       {
@@ -639,6 +648,7 @@
             -7.590181441488068
           ]
         },
+        "render_asset": "../hssd-hab/objects/0/0d2c009971e681c8943126c50ae416b50d666577.glb",
         "room": "room_4"
       },
       {
@@ -674,6 +684,7 @@
             -7.930011384342082
           ]
         },
+        "render_asset": "../hssd-hab/objects/0/0d2c009971e681c8943126c50ae416b50d666577.glb",
         "room": "room_4"
       },
       {
@@ -709,6 +720,7 @@
             -4.6749346780830745
           ]
         },
+        "render_asset": "../hssd-hab/objects/1/1e0ece19554ca4590786059ecf15e49c5e5cf5f5.glb",
         "room": "room_5"
       },
       {
@@ -744,6 +756,7 @@
             -7.362420413684096
           ]
         },
+        "render_asset": "../hssd-hab/objects/6/670c0caf8cb7df8466c675d7c91f7877840f9513.glb",
         "room": "room_0"
       },
       {
@@ -779,6 +792,7 @@
             -7.889332050978256
           ]
         },
+        "render_asset": "../hssd-hab/objects/6/670c0caf8cb7df8466c675d7c91f7877840f9513.glb",
         "room": "room_0"
       },
       {
@@ -814,6 +828,7 @@
             -7.901622051161242
           ]
         },
+        "render_asset": "../hssd-hab/objects/6/670c0caf8cb7df8466c675d7c91f7877840f9513.glb",
         "room": "room_0"
       },
       {
@@ -849,6 +864,7 @@
             -7.374633106652024
           ]
         },
+        "render_asset": "../hssd-hab/objects/6/670c0caf8cb7df8466c675d7c91f7877840f9513.glb",
         "room": "room_0"
       },
       {
@@ -884,6 +900,7 @@
             -0.6513798277895713
           ]
         },
+        "render_asset": "../hssd-hab/objects/7/7d1667de2aee96561ab58d921d0ad053a598ae58.glb",
         "room": "room_6"
       },
       {
@@ -919,6 +936,7 @@
             -7.736159900546204
           ]
         },
+        "render_asset": "../hssd-hab/objects/e/e70cce397f9d6cb12542e6de70baeff0fc7e17e3.glb",
         "room": "room_1"
       },
       {
@@ -954,6 +972,7 @@
             -7.81639130263022
           ]
         },
+        "render_asset": "../hssd-hab/objects/e/e70cce397f9d6cb12542e6de70baeff0fc7e17e3.glb",
         "room": "room_1"
       },
       {
@@ -989,6 +1008,7 @@
             -3.513207930600872
           ]
         },
+        "render_asset": "../hssd-hab/objects/e/e432bd2619cb6eb619e6bf72ffa6a39892c92b7d.glb",
         "room": "unassigned"
       },
       {
@@ -1024,6 +1044,7 @@
             -4.313024672294722
           ]
         },
+        "render_asset": "../hssd-hab/objects/2/2c1633348f01bcd9dfd81539bb4fcd3621383ea9.glb",
         "room": "room_2"
       },
       {
@@ -1059,6 +1080,7 @@
             -3.878353076661404
           ]
         },
+        "render_asset": "../hssd-hab/objects/6/6c988f13a1ea7360d4958bb938e7910c547e7ed4.glb",
         "room": "room_2"
       },
       {
@@ -1094,6 +1116,7 @@
             -6.2055562274416305
           ]
         },
+        "render_asset": "../hssd-hab/objects/a/a3e7ee889942ea04526f0c0bab67f0b255d6a17f.glb",
         "room": "room_0"
       },
       {
@@ -1129,6 +1152,7 @@
             -0.9965310645367431
           ]
         },
+        "render_asset": "../hssd-hab/objects/f/f1060281ecb9903623755e30cf227200b71742dc.glb",
         "room": "room_3"
       },
       {
@@ -1164,6 +1188,7 @@
             -6.980965139671532
           ]
         },
+        "render_asset": "../hssd-hab/objects/f/f927fc27c1c9849c5206f7fc15b4e7296b992572.glb",
         "room": "room_1"
       },
       {
@@ -1199,6 +1224,7 @@
             -6.987600922101567
           ]
         },
+        "render_asset": "../hssd-hab/objects/f/f927fc27c1c9849c5206f7fc15b4e7296b992572.glb",
         "room": "room_1"
       },
       {
@@ -1234,6 +1260,7 @@
             -0.9991958347684289
           ]
         },
+        "render_asset": "../hssd-hab/objects/9/95d1e189e93694bb8eee73a64b0d84a8be5a5057.glb",
         "room": "room_2"
       },
       {
@@ -1269,6 +1296,7 @@
             -1.0225797109874308
           ]
         },
+        "render_asset": "../hssd-hab/objects/9/9494221acb244f996e96d36178eb6d964c41dd6c.glb",
         "room": "room_3"
       },
       {
@@ -1304,6 +1332,7 @@
             -4.551818300973882
           ]
         },
+        "render_asset": "../hssd-hab/objects/4/448d008ec31f9a6e35f96e2a165a4864fbaea2d4.glb",
         "room": "room_2"
       },
       {
@@ -1339,6 +1368,7 @@
             -2.166136388533605
           ]
         },
+        "render_asset": "../hssd-hab/objects/4/448d008ec31f9a6e35f96e2a165a4864fbaea2d4.glb",
         "room": "room_2"
       },
       {
@@ -1374,6 +1404,7 @@
             -0.5666935449869084
           ]
         },
+        "render_asset": "../hssd-hab/objects/4/448d008ec31f9a6e35f96e2a165a4864fbaea2d4.glb",
         "room": "room_6"
       },
       {
@@ -1409,6 +1440,7 @@
             -2.9024241539491067
           ]
         },
+        "render_asset": "../hssd-hab/objects/8/88e330051d42588cce96aba4dec5a35d5336217c.glb",
         "room": "room_2"
       },
       {
@@ -1444,6 +1476,7 @@
             -2.431589861029466
           ]
         },
+        "render_asset": "../hssd-hab/objects/a/af5520efad641bdc90f485facab8e84bf3a7f20f.glb",
         "room": "room_2"
       },
       {
@@ -1479,6 +1512,7 @@
             -7.2313929955449705
           ]
         },
+        "render_asset": "../hssd-hab/objects/e/ee7b9e4cf5c533737ebd058f7950ca632db5bc62.glb",
         "room": "room_0"
       },
       {
@@ -1514,6 +1548,7 @@
             -1.2052066745888392
           ]
         },
+        "render_asset": "../hssd-hab/objects/b/b5d1b894bdc9d22be934ea4efeae007d9048add2.glb",
         "room": "room_3"
       },
       {
@@ -1549,6 +1584,7 @@
             -0.6114501913832261
           ]
         },
+        "render_asset": "../hssd-hab/objects/5/5308f862dcc5bd45f62aececd538135a03ff93d2.glb",
         "room": "room_6"
       },
       {
@@ -1584,6 +1620,7 @@
             -3.99687410831955
           ]
         },
+        "render_asset": "../hssd-hab/objects/d/d4960da019b35da664905c729de7bd9fa233ff51.glb",
         "room": "room_2"
       },
       {
@@ -1619,6 +1656,7 @@
             -1.0306038628153158
           ]
         },
+        "render_asset": "../hssd-hab/objects/c/cb3dd8f2c8de396606e0794f6effc921aff7235d.glb",
         "room": "room_3"
       },
       {
@@ -1654,6 +1692,7 @@
             -8.205958669004847
           ]
         },
+        "render_asset": "../hssd-hab/objects/1/14bdc1398760aef6d8757e2dd6a1c674d7851e66.glb",
         "room": "room_1"
       },
       {
@@ -1689,6 +1728,7 @@
             -6.97829465268178
           ]
         },
+        "render_asset": "../hssd-hab/objects/a/af59e299ef373a1247cf6f67ba1114c3631da76d.glb",
         "room": "room_4"
       },
       {
@@ -1724,6 +1764,7 @@
             -6.982635068117507
           ]
         },
+        "render_asset": "../hssd-hab/objects/a/add6ba89a44ace58e20a36248fb932b20205a5f1.glb",
         "room": "room_1"
       },
       {
@@ -1759,6 +1800,7 @@
             -2.20136910391816
           ]
         },
+        "render_asset": "../hssd-hab/objects/6/690e8c1cacddc85ec161581ea595d10d9b496ca7.glb",
         "room": "room_6"
       },
       {
@@ -1794,6 +1836,7 @@
             -3.027716851889337
           ]
         },
+        "render_asset": "../hssd-hab/objects/d/dec7a995ecf6360cb68d15b80403d604a143e389.glb",
         "room": "room_6"
       },
       {
@@ -1829,6 +1872,7 @@
             -0.6460034063233526
           ]
         },
+        "render_asset": "../hssd-hab/objects/7/79eb16e537f29ff752b46b20b1961c491665237f.glb",
         "room": "room_6"
       },
       {
@@ -1864,6 +1908,7 @@
             -6.7435554422769375
           ]
         },
+        "render_asset": "../hssd-hab/objects/6/65a7263c49e050b733ccfac3208dca20e92498ab.glb",
         "room": "room_0"
       },
       {
@@ -1899,6 +1944,7 @@
             -7.064728014583677
           ]
         },
+        "render_asset": "../hssd-hab/objects/c/cbe7567842652e9e27eb421afc713a37d05f19d0.glb",
         "room": "room_0"
       },
       {
@@ -1934,6 +1980,7 @@
             -6.74510757400596
           ]
         },
+        "render_asset": "../hssd-hab/objects/d/db2f10d91d5a3a26ce56a6f9eb178c66ebc989a8.glb",
         "room": "room_1"
       },
       {
@@ -1969,6 +2016,7 @@
             -1.861271774141619
           ]
         },
+        "render_asset": "../hssd-hab/objects/d/da6ab8a359f639f9bbd92f51bf7ffc89f65714ee.glb",
         "room": "room_6"
       },
       {
@@ -2004,6 +2052,7 @@
             -8.456224633121481
           ]
         },
+        "render_asset": "../hssd-hab/objects/5/5bb8abe60b296ee6bd0846dd445da915b0d9fc1e.glb",
         "room": "room_4"
       },
       {
@@ -2039,6 +2088,7 @@
             -1.4148153082875181
           ]
         },
+        "render_asset": "../hssd-hab/objects/9/9cbee54a4e7bc24a5b6a9764a92c1fee1fe7381b.glb",
         "room": "room_3"
       },
       {
@@ -2074,6 +2124,7 @@
             -1.2261511428244594
           ]
         },
+        "render_asset": "../hssd-hab/objects/d/d413be1b49919287e484dd5cb5658c56b05aebf5.glb",
         "room": "room_3"
       },
       {
@@ -2109,6 +2160,7 @@
             -4.19869667810296
           ]
         },
+        "render_asset": "../hssd-hab/objects/0/029c59012cbc787082f4b8725695730327daf981.glb",
         "room": "room_2"
       },
       {
@@ -2144,6 +2196,7 @@
             -4.411864797962709
           ]
         },
+        "render_asset": "../hssd-hab/objects/1/112675b8a4203aafe0c47dd38ec9002ebd856f07.glb",
         "room": "room_5"
       },
       {
@@ -2179,6 +2232,7 @@
             -3.3528297009122423
           ]
         },
+        "render_asset": "../hssd-hab/objects/7/782f0a9b9f354f0055c0ba551ebde2f459b83a09.glb",
         "room": "room_3"
       },
       {
@@ -2214,6 +2268,7 @@
             -3.362829929198018
           ]
         },
+        "render_asset": "../hssd-hab/objects/7/782f0a9b9f354f0055c0ba551ebde2f459b83a09.glb",
         "room": "room_3"
       },
       {
@@ -2249,6 +2304,7 @@
             -3.3727598240071512
           ]
         },
+        "render_asset": "../hssd-hab/objects/7/782f0a9b9f354f0055c0ba551ebde2f459b83a09.glb",
         "room": "room_3"
       },
       {
@@ -2284,6 +2340,7 @@
             -3.3856499237179674
           ]
         },
+        "render_asset": "../hssd-hab/objects/7/782f0a9b9f354f0055c0ba551ebde2f459b83a09.glb",
         "room": "room_3"
       },
       {
@@ -2319,6 +2376,7 @@
             -4.424144798356885
           ]
         },
+        "render_asset": "../hssd-hab/objects/e/e5562c171fa549aae14853d5175ab72739946032.glb",
         "room": "room_5"
       },
       {
@@ -2354,6 +2412,7 @@
             -1.1676779665210217
           ]
         },
+        "render_asset": "../hssd-hab/objects/f/fc4c24323baf711f6a78c9cbd02dd590e8778c8a.glb",
         "room": "room_3"
       },
       {
@@ -2389,6 +2448,7 @@
             -2.1527376857622342
           ]
         },
+        "render_asset": "../hssd-hab/objects/2/2efebdcc1ba9514b0deb0dfb05951341432bd26a.glb",
         "room": "room_6"
       },
       {
@@ -2424,6 +2484,7 @@
             -8.523299064914013
           ]
         },
+        "render_asset": "../hssd-hab/objects/c/c26b16c8dfdba6600221a57542782292c15e983b.glb",
         "room": "room_4"
       },
       {
@@ -2459,6 +2520,7 @@
             -4.281469885545402
           ]
         },
+        "render_asset": "../hssd-hab/objects/4/49f223142cedeb34ba5f6831d20650038e2f174b.glb",
         "room": "unassigned"
       },
       {
@@ -2494,6 +2556,7 @@
             -0.5775388754518932
           ]
         },
+        "render_asset": "../hssd-hab/objects/2/293c42d04758bffcc63070066170cbb1f09918cc.glb",
         "room": "room_6"
       },
       {
@@ -2529,6 +2592,7 @@
             -3.3095956634832144
           ]
         },
+        "render_asset": "../hssd-hab/objects/0/058936386adb57586905a14d68fbe70719cff89b.glb",
         "room": "room_2"
       },
       {
@@ -2564,6 +2628,7 @@
             -2.8010006933286085
           ]
         },
+        "render_asset": "../hssd-hab/objects/9/9d809de6424e746f09d2cc40255f635fc264eed8.glb",
         "room": "room_3"
       },
       {
@@ -2599,6 +2664,7 @@
             -2.8431306930105693
           ]
         },
+        "render_asset": "../hssd-hab/objects/9/9d809de6424e746f09d2cc40255f635fc264eed8.glb",
         "room": "room_3"
       },
       {
@@ -2634,6 +2700,7 @@
             -2.8431306930105693
           ]
         },
+        "render_asset": "../hssd-hab/objects/9/9d809de6424e746f09d2cc40255f635fc264eed8.glb",
         "room": "room_3"
       },
       {
@@ -2669,6 +2736,7 @@
             -2.8220606820025345
           ]
         },
+        "render_asset": "../hssd-hab/objects/9/9d809de6424e746f09d2cc40255f635fc264eed8.glb",
         "room": "room_3"
       },
       {
@@ -2704,6 +2772,7 @@
             -2.0087574223366254
           ]
         },
+        "render_asset": "../hssd-hab/objects/3/3c163391afeb4130eadacb6ef9b6e5930329a32b.glb",
         "room": "room_6"
       },
       {
@@ -2739,6 +2808,7 @@
             -1.0302156812521466
           ]
         },
+        "render_asset": "../hssd-hab/objects/4/45260b2b621ba5473292bcfe8995535b336b4244.glb",
         "room": "room_3"
       },
       {
@@ -2774,6 +2844,7 @@
             -7.5308474358783
           ]
         },
+        "render_asset": "../hssd-hab/objects/0/00b285ed70673826ccb6941929a64abfaf5f9239.glb",
         "room": "room_4"
       },
       {
@@ -2809,6 +2880,7 @@
             -0.6275469641882537
           ]
         },
+        "render_asset": "../hssd-hab/objects/6/688e8dde29b7a0f6d35a36a478f05050b2e5c262.glb",
         "room": "room_6"
       },
       {
@@ -2844,6 +2916,7 @@
             -7.527338560490571
           ]
         },
+        "render_asset": "../hssd-hab/objects/6/6cd2dc2611c27f758c972b4874efad8c8cbd5d29.glb",
         "room": "room_4"
       },
       {
@@ -2879,6 +2952,7 @@
             -4.41237404797564
           ]
         },
+        "render_asset": "../hssd-hab/objects/c/cd34f9ba863367e2d2dc066ad1f70f68de2c5153.glb",
         "room": "room_5"
       },
       {
@@ -2914,6 +2988,7 @@
             -4.4110907930037095
           ]
         },
+        "render_asset": "../hssd-hab/objects/b/bd1acc91b2bd475e72252462535820135f48607b.glb",
         "room": "room_5"
       },
       {
@@ -2949,6 +3024,7 @@
             -3.426259053108142
           ]
         },
+        "render_asset": "../hssd-hab/objects/d/d5a65235abfa2c1307eb1ba6ee12cc6a5b34208e.glb",
         "room": "room_2"
       },
       {
@@ -2984,6 +3060,7 @@
             -4.412379753674308
           ]
         },
+        "render_asset": "../hssd-hab/objects/c/c8b5bac9217dd13b6eb65e0cb4dfaa2852fce3db.glb",
         "room": "room_5"
       },
       {
@@ -3019,6 +3096,7 @@
             -8.86379600939837
           ]
         },
+        "render_asset": "../hssd-hab/objects/7/7ff8c2d48e8d49e2f1504bc83d16ef933cd7163b.glb",
         "room": "room_4"
       },
       {
@@ -3054,6 +3132,7 @@
             -6.9704075055500665
           ]
         },
+        "render_asset": "../hssd-hab/objects/f/fcaebfe141f5a16bffdb8599c50551150353010c.glb",
         "room": "room_4"
       },
       {
@@ -3089,6 +3168,7 @@
             -8.010173671730092
           ]
         },
+        "render_asset": "../hssd-hab/objects/2/23ec75b0ef2ac85d6830b065b810e12f05cd083d.glb",
         "room": "room_1"
       },
       {
@@ -3124,6 +3204,7 @@
             -3.402544723823694
           ]
         },
+        "render_asset": "../hssd-hab/objects/7/7cb71427fd80d85e04a601e04c9b9db866d355c9.glb",
         "room": "room_5"
       },
       {
@@ -3159,6 +3240,7 @@
             -7.05805263551748
           ]
         },
+        "render_asset": "../hssd-hab/objects/4/468c7b290805e59fc57bfd0792437889e4fa4403.glb",
         "room": "room_0"
       },
       {
@@ -3194,6 +3276,7 @@
             -3.48213073952407
           ]
         },
+        "render_asset": "../hssd-hab/objects/7/752f77d7c0349b81c201fcc71650970170382456.glb",
         "room": "room_2"
       },
       {
@@ -3229,6 +3312,7 @@
             -2.841663836322603
           ]
         },
+        "render_asset": "../hssd-hab/objects/5/51a22c69abd300c67c0b53c7045d1e7f2db52cfb.glb",
         "room": "room_3"
       },
       {
@@ -3264,6 +3348,7 @@
             -3.692655703904091
           ]
         },
+        "render_asset": "../hssd-hab/objects/f/f564f2a2e73741e74899b75e16df4d8555a0cae3.glb",
         "room": "unassigned"
       },
       {
@@ -3299,6 +3384,7 @@
             -6.801999534223106
           ]
         },
+        "render_asset": "../hssd-hab/objects/openings/210-0.glb",
         "room": "room_1"
       },
       {
@@ -3334,6 +3420,7 @@
             -6.864999569037216
           ]
         },
+        "render_asset": "../hssd-hab/objects/openings/218-23.glb",
         "room": "room_1"
       },
       {
@@ -3369,6 +3456,7 @@
             -2.090989722629886
           ]
         },
+        "render_asset": "../hssd-hab/objects/openings/3755-0.glb",
         "room": "room_2"
       },
       {
@@ -3404,6 +3492,7 @@
             -4.640109520031317
           ]
         },
+        "render_asset": "../hssd-hab/objects/openings/3755-0.glb",
         "room": "room_2"
       },
       {
@@ -3439,6 +3528,7 @@
             -0.8058998248238282
           ]
         },
+        "render_asset": "../hssd-hab/objects/openings/3755-0.glb",
         "room": "room_6"
       },
       {
@@ -3474,6 +3564,7 @@
             -2.9126094179583673
           ]
         },
+        "render_asset": "../hssd-hab/objects/openings/3755-0.glb",
         "room": "room_6"
       },
       {
@@ -3509,6 +3600,7 @@
             -0.8099998159780127
           ]
         },
+        "render_asset": "../hssd-hab/objects/openings/4076-2.glb",
         "room": "room_2"
       },
       {
@@ -3544,6 +3636,7 @@
             -8.717654816147828
           ]
         },
+        "render_asset": "../hssd-hab/objects/openings/5775-0.glb",
         "room": "room_0"
       },
       {
@@ -3579,6 +3672,7 @@
             -8.762712121430717
           ]
         },
+        "render_asset": "../hssd-hab/objects/openings/218-23.glb",
         "room": "room_0"
       },
       {
@@ -3614,6 +3708,7 @@
             -9.585259550177105
           ]
         },
+        "render_asset": "../hssd-hab/objects/openings/4718-0.glb",
         "room": "room_0"
       }
     ]

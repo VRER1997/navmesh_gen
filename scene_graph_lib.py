@@ -270,6 +270,18 @@ def compute_object_aabb(obj, objects_dir):
     return {"min": lo, "max": hi}
 
 
+def resolve_render_asset(template, objects_dir, rel_to):
+    """Path to an instance's render GLB, relative to `rel_to`, or None.
+
+    Excludes collider meshes; used by the viewer to load furniture at pose.
+    """
+    cands = [p for p in glob.glob(os.path.join(objects_dir, "**", template + ".glb"),
+                                  recursive=True) if not p.endswith(".collider.glb")]
+    if not cands:
+        return None
+    return os.path.relpath(cands[0], rel_to)
+
+
 SCENE_ID = "102344193"
 
 
@@ -315,7 +327,8 @@ def build_graph(objs, rooms):
         "id": o["id"], "category": o["category"], "semantic_id": o["semantic_id"],
         "template": o["template"], "translation": o["translation"],
         "rotation": o["rotation"], "scale": o["scale"],
-        "aabb": o.get("aabb"), "room": o["room"],
+        "aabb": o.get("aabb"), "render_asset": o.get("render_asset"),
+        "room": o["room"],
     } for o in objs]
 
     trans = np.array([o["translation"] for o in objs], float)

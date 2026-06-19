@@ -71,8 +71,12 @@ perception/CLIP.
 - **`viewer_template.html`**: self-contained Three.js (r160) viewer. One canvas
   split into two stacked scissor viewports sharing a single camera +
   `OrbitControls` — top renders graph nodes/edges/room-labels at real positions,
-  bottom renders the stage shell GLB; dragging anywhere orbits both in lockstep.
-  Must be served over HTTP (it `fetch`es the JSON and loads the GLB).
+  bottom renders the **fully furnished scene** (stage shell + all 95 object GLBs
+  placed at their instance poses, loaded from each node's `render_asset` path).
+  A world-space horizontal clipping plane removes the roof so you can see inside;
+  an on-screen slider adjusts the cut height live (auto-calibrated to the stage
+  ceiling on load). Dragging anywhere orbits both panels in lockstep. Must be
+  served over HTTP (it `fetch`es the JSON and loads the GLBs).
 - **`tests/test_scene_graph_lib.py`**: dependency-free assert runner (no pytest).
 
 ### navmesh_path_planning.py (core script)

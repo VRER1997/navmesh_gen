@@ -28,6 +28,8 @@ def main():
 
     for o in objs:
         o["aabb"] = sg.compute_object_aabb(o, sg.OBJECTS_DIR)
+        o["render_asset"] = sg.resolve_render_asset(
+            o["template"], sg.OBJECTS_DIR, sg.OUTPUT_DIR)
 
     graph = sg.build_graph(objs, sg.ROOMS)
     graph["stats"]["recovered_categories"] = recovered

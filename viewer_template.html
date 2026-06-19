@@ -13,6 +13,10 @@
   #botLabel { top: calc(50% + 6px); }
   #divider { position: fixed; left: 0; right: 0; top: 50%; height: 2px;
              background: #444; pointer-events: none; z-index: 2; }
+  #clip { position: fixed; right: 10px; top: calc(50% + 10px); z-index: 3;
+          background: rgba(0,0,0,.6); padding: 8px 10px; border-radius: 6px;
+          font-size: 12px; display: flex; align-items: center; gap: 8px; }
+  #clip input { width: 160px; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -23,8 +27,11 @@
 </head>
 <body>
 <div class="label" id="topLabel">Scene graph nodes (real positions)</div>
-<div class="label" id="botLabel">GLB stage shell</div>
+<div class="label" id="botLabel">Furnished scene (roof clipped)</div>
 <div id="divider"></div>
+<div id="clip"><span>roof clip&nbsp;y</span>
+  <input id="clipRange" type="range" min="0" max="4" step="0.05" value="2.4" />
+  <span id="clipVal">2.40</span></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -40,7 +47,25 @@ const PALETTE = [0xe6194b,0x3cb44b,0xffe119,0x4363d8,0xf58231,
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.localClippingEnabled = true;
 document.body.appendChild(renderer.domElement);
+
+// World-space horizontal plane: keep geometry with y <= clipPlane.constant.
+// (normal points down, so -y + constant >= 0  <=>  y <= constant.)
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 2.4);
+function applyClip(root) {
+  root.traverse(n => {
+    if (!n.material) return;
+    const mats = Array.isArray(n.material) ? n.material : [n.material];
+    for (const m of mats) { m.clippingPlanes = [clipPlane]; m.side = THREE.DoubleSide; }
+  });
+}
+const clipRange = document.getElementById('clipRange');
+const clipVal = document.getElementById('clipVal');
+clipRange.addEventListener('input', () => {
+  clipPlane.constant = parseFloat(clipRange.value);
+  clipVal.textContent = parseFloat(clipRange.value).toFixed(2);
+});
 
 function halfAspect() { return window.innerWidth / (window.innerHeight / 2); }
 const camera = new THREE.PerspectiveCamera(55, halfAspect(), 0.05, 500);
@@ -115,12 +140,40 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
 
   controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
   controls.update();
+
+  // Bottom panel: load every furniture GLB at its instance pose (clipped).
+  for (const o of g.nodes.objects) {
+    if (!o.render_asset) continue;
+    loader.load(o.render_asset, gltf => {
+      const m = gltf.scene;
+      m.position.set(o.translation[0], o.translation[1], o.translation[2]);
+      // scene_graph rotation is [w,x,y,z]; THREE.Quaternion is (x,y,z,w).
+      m.quaternion.set(o.rotation[1], o.rotation[2], o.rotation[3], o.rotation[0]);
+      m.scale.set(o.scale[0], o.scale[1], o.scale[2]);
+      applyClip(m);
+      sceneBot.add(m);
+    }, undefined, err => console.error('object GLB failed', o.render_asset, err));
+  }
 }).catch(err => console.error('scene_graph.json load failed', err));
 
-new GLTFLoader().load('../hssd-hab/stages/102344193.glb',
-  gltf => sceneBot.add(gltf.scene),
+const loader = new GLTFLoader();
+
+// Stage shell: clipped, and used to calibrate the slider to the real ceiling.
+loader.load('../hssd-hab/stages/102344193.glb',
+  gltf => {
+    applyClip(gltf.scene);
+    sceneBot.add(gltf.scene);
+    const ceilY = new THREE.Box3().setFromObject(gltf.scene).max.y;
+    if (isFinite(ceilY)) {
+      const def = Math.max(0, ceilY - 0.3);
+      clipRange.max = (ceilY + 0.1).toFixed(2);
+      clipRange.value = def.toFixed(2);
+      clipPlane.constant = def;
+      clipVal.textContent = def.toFixed(2);
+    }
+  },
   undefined,
-  err => console.error('GLB load failed', err));
+  err => console.error('stage GLB load failed', err));
 
 function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
