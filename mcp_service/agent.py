@@ -38,71 +38,137 @@ def is_configured():
     return bool(base and key and model)
 
 
-async def run_agent(prompt, tools_openai, call_tool, lang="zh"):
-    """Return {answer, tool_calls:[{name,arguments,result}], mode}.
+async def stream_agent(prompt, tools_openai, call_tool, lang="zh"):
+    """Async generator of timeline events:
+
+      {"type":"start","mode":...}
+      {"type":"think_delta","text":...}   incremental reasoning
+      {"type":"tool","name","arguments","result"}
+      {"type":"answer_delta","text":...}  incremental final answer
+      {"type":"done"}
 
     `lang` ('zh' default | 'en') controls the answer language.
     """
-    if is_configured():
-        return await _run_openai(prompt, tools_openai, call_tool, lang)
-    return await _run_fallback(prompt, call_tool, lang)
+    mode = "openai" if is_configured() else "fallback"
+    yield {"type": "start", "mode": mode}
+    if mode == "openai":
+        async for ev in _stream_openai(prompt, tools_openai, call_tool, lang):
+            yield ev
+    else:
+        async for ev in _stream_fallback(prompt, call_tool, lang):
+            yield ev
+
+
+async def run_agent(prompt, tools_openai, call_tool, lang="zh"):
+    """Non-streaming wrapper: consume stream_agent and assemble the full result."""
+    events, tool_calls, reasoning, answer, think_buf = [], [], [], [], []
+    mode = "openai" if is_configured() else "fallback"
+
+    def flush_think():
+        if think_buf:
+            text = "".join(think_buf)
+            events.append({"type": "think", "text": text})
+            reasoning.append(text)
+            think_buf.clear()
+
+    async for ev in stream_agent(prompt, tools_openai, call_tool, lang):
+        t = ev["type"]
+        if t == "start":
+            mode = ev["mode"]
+        elif t == "think_delta":
+            think_buf.append(ev["text"])
+        elif t == "tool":
+            flush_think()
+            events.append(ev)
+            tool_calls.append({k: ev[k] for k in ("name", "arguments", "result")})
+        elif t == "answer_delta":
+            flush_think()
+            answer.append(ev["text"])
+        elif t == "done":
+            flush_think()
+    return {"answer": "".join(answer), "tool_calls": tool_calls, "events": events,
+            "reasoning": "\n\n".join(reasoning), "mode": mode}
 
 
 # --------------------------------------------------------------------------- #
-# OpenAI-protocol tool-calling loop
+# OpenAI-protocol streaming tool-calling loop
 # --------------------------------------------------------------------------- #
-async def _run_openai(prompt, tools_openai, call_tool, lang="zh", max_steps=5):
+def _delta_reasoning(delta):
+    for attr in ("reasoning_content", "reasoning"):
+        v = getattr(delta, attr, None)
+        if v:
+            return v
+    extra = getattr(delta, "model_extra", None) or {}
+    return extra.get("reasoning_content") or extra.get("reasoning")
+
+
+async def _stream_openai(prompt, tools_openai, call_tool, lang="zh", max_steps=6):
     from openai import AsyncOpenAI
     base, key, model = _config()
     client = AsyncOpenAI(base_url=base, api_key=key)
     messages = [{"role": "system", "content": SYSTEM_PROMPT.get(lang, SYSTEM_PROMPT["zh"])},
                 {"role": "user", "content": prompt}]
-    trace = []          # tool calls only (back-compat)
-    events = []         # ordered timeline: {"type":"think"|"tool", ...}
-    reasoning_parts = []
-
-    def result(answer):
-        return {"answer": answer, "tool_calls": trace, "events": events,
-                "reasoning": "\n\n".join(reasoning_parts), "mode": "openai"}
 
     for _ in range(max_steps):
-        resp = await client.chat.completions.create(
-            model=model, messages=messages, tools=tools_openai, tool_choice="auto")
-        msg = resp.choices[0].message
-        rc = _reasoning_of(msg)
-        if rc:
-            reasoning_parts.append(rc)
-            events.append({"type": "think", "text": rc})   # thinking for THIS step
-        if not msg.tool_calls:
-            return result(msg.content or "")
-        messages.append({"role": "assistant", "content": msg.content,
-                         "tool_calls": [tc.model_dump() for tc in msg.tool_calls]})
-        for tc in msg.tool_calls:                           # calls this step decided on
+        stream = await client.chat.completions.create(
+            model=model, messages=messages, tools=tools_openai,
+            tool_choice="auto", stream=True)
+        content = ""
+        tool_acc = {}    # index -> {id, name, args}
+        async for chunk in stream:
+            if not chunk.choices:
+                continue
+            delta = chunk.choices[0].delta
+            rc = _delta_reasoning(delta)
+            if rc:
+                yield {"type": "think_delta", "text": rc}
+            if getattr(delta, "content", None):
+                content += delta.content
+                yield {"type": "answer_delta", "text": delta.content}
+            for tcd in (delta.tool_calls or []):
+                slot = tool_acc.setdefault(tcd.index, {"id": None, "name": "", "args": ""})
+                if tcd.id:
+                    slot["id"] = tcd.id
+                if tcd.function:
+                    if tcd.function.name:
+                        slot["name"] += tcd.function.name
+                    if tcd.function.arguments:
+                        slot["args"] += tcd.function.arguments
+
+        if not tool_acc:                       # final answer was streamed above
+            yield {"type": "done"}
+            return
+
+        tcs = []
+        for idx in sorted(tool_acc):
+            s = tool_acc[idx]
+            tcs.append({"id": s["id"] or f"call_{idx}", "type": "function",
+                        "function": {"name": s["name"], "arguments": s["args"] or "{}"}})
+        messages.append({"role": "assistant", "content": content or None, "tool_calls": tcs})
+        for idx in sorted(tool_acc):
+            s = tool_acc[idx]
             try:
-                args = json.loads(tc.function.arguments or "{}")
+                args = json.loads(s["args"] or "{}")
             except json.JSONDecodeError:
                 args = {}
-            res = await call_tool(tc.function.name, args)
-            trace.append({"name": tc.function.name, "arguments": args, "result": res})
-            events.append({"type": "tool", "name": tc.function.name,
-                           "arguments": args, "result": res})
-            messages.append({"role": "tool", "tool_call_id": tc.id,
+            res = await call_tool(s["name"], args)
+            yield {"type": "tool", "name": s["name"], "arguments": args, "result": res}
+            messages.append({"role": "tool", "tool_call_id": s["id"] or f"call_{idx}",
                              "content": json.dumps(res, ensure_ascii=False)})
-    return result("(stopped after max tool steps)")
+
+    yield {"type": "answer_delta", "text": "(stopped after max tool steps)"}
+    yield {"type": "done"}
 
 
-def _reasoning_of(msg):
-    """Extract a reasoning/thinking trace from a chat message, if the model emits one.
-
-    Reasoning models (e.g. DeepSeek) put it in `reasoning_content`; some use
-    `reasoning`. The OpenAI SDK keeps unknown fields in `model_extra`.
-    """
-    for attr in ("reasoning_content", "reasoning"):
-        v = getattr(msg, attr, None)
-        if v:
-            return v
-    extra = getattr(msg, "model_extra", None) or {}
-    return extra.get("reasoning_content") or extra.get("reasoning")
+async def _stream_fallback(prompt, call_tool, lang="zh"):
+    """No token streaming without an LLM: emit tool results in order, then the answer."""
+    res = await _run_fallback(prompt, call_tool, lang)
+    for e in res["events"]:
+        if e.get("type") == "tool":
+            yield {"type": "tool", "name": e["name"],
+                   "arguments": e["arguments"], "result": e["result"]}
+    yield {"type": "answer_delta", "text": res["answer"]}
+    yield {"type": "done"}
 
 
 # --------------------------------------------------------------------------- #

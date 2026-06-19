@@ -13,11 +13,12 @@ import sys
 from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from mcp_service.agent import run_agent
+from mcp_service.agent import run_agent, stream_agent
 
 # Best-effort load mcp_service/.env so SG_OPENAI_* can be set without exporting.
 try:
@@ -88,6 +89,30 @@ async def chat(req: Request):
         return _extract(await app.state.session.call_tool(name, args))
 
     return await run_agent(prompt, app.state.tools_openai, call_tool, lang)
+
+
+@app.post("/chat/stream")
+async def chat_stream(req: Request):
+    body = await req.json()
+    prompt = (body.get("prompt") or "").strip()
+    lang = body.get("lang") or "zh"
+
+    async def call_tool(name, args):
+        return _extract(await app.state.session.call_tool(name, args))
+
+    async def gen():
+        if not prompt:
+            yield "data: " + json.dumps({"type": "done"}) + "\n\n"
+            return
+        try:
+            async for ev in stream_agent(prompt, app.state.tools_openai, call_tool, lang):
+                yield "data: " + json.dumps(ev, ensure_ascii=False) + "\n\n"
+        except Exception as e:  # surface backend errors to the client stream
+            yield "data: " + json.dumps({"type": "error", "message": str(e)}) + "\n\n"
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache",
+                                      "X-Accel-Buffering": "no"})
 
 
 # Static viewer last, so /chat takes precedence. Root = room dir so the viewer's

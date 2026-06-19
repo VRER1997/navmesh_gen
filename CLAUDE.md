@@ -123,7 +123,10 @@ perception/CLIP.
   `{answer, tool_calls:[{name,arguments,result}], mode}`. A future langgraph
   agent can replace this while reusing `server.py` unchanged.
 - **`app.py`**: FastAPI — lifespan opens one MCP stdio client session; serves the
-  viewer (root = `room_102344193/`) and `POST /chat`. Same-origin, no CORS.
+  viewer (root = `room_102344193/`), `POST /chat` (full JSON result) and
+  `POST /chat/stream` (SSE: ordered `start`/`think_delta`/`tool`/`answer_delta`/
+  `done` events). Same-origin, no CORS. The viewer chat uses the streaming
+  endpoint and renders thinking, MCP calls, and the answer live.
 - The viewer's right-panel chat box posts to `/chat` and shows the answer plus
   the MCP-call trace (tool name/args/result + agent mode).
 
