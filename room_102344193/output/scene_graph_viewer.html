@@ -413,6 +413,9 @@ async function ask() {
       curThink = null;
       if (!answerEl) answerEl = chatLine('a', 'LLM (' + mode + '): ');
       answerEl.textContent += ev.text;
+    } else if (ev.type === 'answer_discard') {
+      // preamble from a tool-deciding step; drop it so the real answer lands last
+      if (answerEl) { answerEl.remove(); answerEl = null; }
     } else if (ev.type === 'error') {
       chatLine('mcp', '⚠ ' + ev.message);
     } else if (ev.type === 'done') {

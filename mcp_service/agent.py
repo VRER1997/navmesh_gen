@@ -84,6 +84,8 @@ async def run_agent(prompt, tools_openai, call_tool, lang="zh"):
         elif t == "answer_delta":
             flush_think()
             answer.append(ev["text"])
+        elif t == "answer_discard":
+            answer.clear()
         elif t == "done":
             flush_think()
     return {"answer": "".join(answer), "tool_calls": tool_calls, "events": events,
@@ -138,6 +140,11 @@ async def _stream_openai(prompt, tools_openai, call_tool, lang="zh", max_steps=6
         if not tool_acc:                       # final answer was streamed above
             yield {"type": "done"}
             return
+
+        # This step made tool calls, so any content streamed was preamble, not the
+        # final answer — tell the client to drop it (the answer comes in a later step).
+        if content.strip():
+            yield {"type": "answer_discard"}
 
         tcs = []
         for idx in sorted(tool_acc):
