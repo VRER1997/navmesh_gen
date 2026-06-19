@@ -48,6 +48,15 @@ def test_get_object_location_by_id_and_category():
     assert len(one) == 1 and one[0]["id"] == toilets[0]["id"]
 
 
+@test
+def test_labels_zh_covers_vocab():
+    from mcp_service.labels_zh import LABELS_ZH
+    sg = SceneGraph()
+    vocab = set(sg.room_types()) | set(sg.categories())
+    missing = sorted(t for t in vocab if t not in LABELS_ZH)
+    assert not missing, f"missing ZH labels: {missing}"
+
+
 def main():
     for fn in TESTS:
         fn(); print("PASS", fn.__name__)

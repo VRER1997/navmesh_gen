@@ -19,6 +19,13 @@ from mcp.client.stdio import stdio_client
 
 from mcp_service.agent import run_agent
 
+# Best-effort load mcp_service/.env so SG_OPENAI_* can be set without exporting.
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+except Exception:
+    pass
+
 ROOM_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "room_102344193")
 
@@ -72,13 +79,15 @@ app = FastAPI(lifespan=lifespan)
 async def chat(req: Request):
     body = await req.json()
     prompt = (body.get("prompt") or "").strip()
+    lang = body.get("lang") or "zh"
     if not prompt:
-        return {"answer": "(empty prompt)", "tool_calls": [], "mode": "none"}
+        return {"answer": "（空提问）" if lang == "zh" else "(empty prompt)",
+                "tool_calls": [], "mode": "none"}
 
     async def call_tool(name, args):
         return _extract(await app.state.session.call_tool(name, args))
 
-    return await run_agent(prompt, app.state.tools_openai, call_tool)
+    return await run_agent(prompt, app.state.tools_openai, call_tool, lang)
 
 
 # Static viewer last, so /chat takes precedence. Root = room dir so the viewer's

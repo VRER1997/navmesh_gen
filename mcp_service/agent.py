@@ -16,11 +16,15 @@ server and `call_tool` executor unchanged.
 import json
 import os
 
-SYSTEM_PROMPT = (
-    "You answer questions about a 3D indoor scene graph. Use the provided tools "
-    "to look up rooms and objects and their locations. Prefer calling a tool over "
-    "guessing. Keep answers short."
-)
+from mcp_service.labels_zh import zh
+
+SYSTEM_PROMPT = {
+    "en": ("You answer questions about a 3D indoor scene graph. Use the provided "
+           "tools to look up rooms and objects and their locations. Prefer calling "
+           "a tool over guessing. Keep answers short. Answer in English."),
+    "zh": ("你负责回答关于一个三维室内场景图的问题。请使用提供的工具来查询房间、物体"
+           "及其位置，优先调用工具而不要凭空猜测。回答简洁，并用中文回答。"),
+}
 
 
 def _config():
@@ -34,21 +38,24 @@ def is_configured():
     return bool(base and key and model)
 
 
-async def run_agent(prompt, tools_openai, call_tool):
-    """Return {answer, tool_calls:[{name,arguments,result}], mode}."""
+async def run_agent(prompt, tools_openai, call_tool, lang="zh"):
+    """Return {answer, tool_calls:[{name,arguments,result}], mode}.
+
+    `lang` ('zh' default | 'en') controls the answer language.
+    """
     if is_configured():
-        return await _run_openai(prompt, tools_openai, call_tool)
-    return await _run_fallback(prompt, call_tool)
+        return await _run_openai(prompt, tools_openai, call_tool, lang)
+    return await _run_fallback(prompt, call_tool, lang)
 
 
 # --------------------------------------------------------------------------- #
 # OpenAI-protocol tool-calling loop
 # --------------------------------------------------------------------------- #
-async def _run_openai(prompt, tools_openai, call_tool, max_steps=5):
+async def _run_openai(prompt, tools_openai, call_tool, lang="zh", max_steps=5):
     from openai import AsyncOpenAI
     base, key, model = _config()
     client = AsyncOpenAI(base_url=base, api_key=key)
-    messages = [{"role": "system", "content": SYSTEM_PROMPT},
+    messages = [{"role": "system", "content": SYSTEM_PROMPT.get(lang, SYSTEM_PROMPT["zh"])},
                 {"role": "user", "content": prompt}]
     trace = []
     for _ in range(max_steps):
@@ -78,11 +85,13 @@ LIST_HINTS = ["list room", "all rooms", "what rooms", "which rooms", "how many r
               "rooms?", "房间列表", "有哪些房间", "所有房间", "几个房间", "房间有哪些"]
 
 
-async def _run_fallback(prompt, call_tool):
+async def _run_fallback(prompt, call_tool, lang="zh"):
     from mcp_service.scene_graph_query import SceneGraph
     sg = SceneGraph()
     p = prompt.lower()
     trace = []
+    is_zh = lang == "zh"
+    room_type_of = {r["id"]: r["type"] for r in sg.rooms}
 
     async def do(name, args):
         result = await call_tool(name, args)
@@ -92,39 +101,62 @@ async def _run_fallback(prompt, call_tool):
     def _norm(s):
         return s.replace("_", " ")
 
+    def name_of(term):
+        return zh(term) if is_zh else term
+
+    def room_label(rid):
+        return name_of(room_type_of.get(rid, rid))
+
+    def done(answer):
+        return {"answer": answer, "tool_calls": trace, "mode": "fallback"}
+
     # 1) list rooms
     if any(h in p for h in LIST_HINTS):
         rooms = (await do("list_rooms", {})).get("rooms", [])
+        if is_zh:
+            names = "、".join(f"{zh(r['type'])}（{r['id']}）" for r in rooms)
+            return done(f"场景中共有 {len(rooms)} 个房间：{names}。")
         names = ", ".join(f"{r['type']} ({r['id']})" for r in rooms)
-        return {"answer": f"There are {len(rooms)} rooms: {names}.",
-                "tool_calls": trace, "mode": "fallback"}
+        return done(f"There are {len(rooms)} rooms: {names}.")
 
-    # 2) object/category lookup takes priority when a category is named
-    cat = next((c for c in sg.categories() if c.lower() in p or _norm(c.lower()) in p), None)
-    room = next((t for t in sg.room_types() if t.lower() in p or _norm(t.lower()) in p), None)
+    # 2) object/category lookup takes priority when a category is named.
+    #    Match the English term, its spaced form, or its Chinese label in the prompt.
+    def named(term):
+        return term.lower() in p or _norm(term.lower()) in p or zh(term) in p
+    cat = next((c for c in sg.categories() if named(c)), None)
+    room = next((t for t in sg.room_types() if named(t)), None)
 
     if cat:
         objs = (await do("find_objects", {"category": cat})).get("objects", [])
-        if objs:
-            locs = "; ".join(
-                f"{o['id']} at ({o['translation'][0]:.1f}, {o['translation'][1]:.1f}, "
-                f"{o['translation'][2]:.1f}) in {o['room']}" for o in objs[:8])
-            more = "" if len(objs) <= 8 else f" (+{len(objs) - 8} more)"
-            return {"answer": f"Found {len(objs)} '{cat}': {locs}{more}.",
-                    "tool_calls": trace, "mode": "fallback"}
-        return {"answer": f"No objects matched '{cat}'.", "tool_calls": trace, "mode": "fallback"}
+        if not objs:
+            return done(f"没有找到「{name_of(cat)}」。" if is_zh
+                        else f"No objects matched '{cat}'.")
+        if is_zh:
+            locs = "；".join(
+                f"{o['id']} 位于 ({o['translation'][0]:.1f}, {o['translation'][1]:.1f}, "
+                f"{o['translation'][2]:.1f})，在{room_label(o['room'])}" for o in objs[:8])
+            more = "" if len(objs) <= 8 else f"（另有 {len(objs) - 8} 个）"
+            return done(f"找到 {len(objs)} 个「{name_of(cat)}」：{locs}{more}。")
+        locs = "; ".join(
+            f"{o['id']} at ({o['translation'][0]:.1f}, {o['translation'][1]:.1f}, "
+            f"{o['translation'][2]:.1f}) in {o['room']}" for o in objs[:8])
+        more = "" if len(objs) <= 8 else f" (+{len(objs) - 8} more)"
+        return done(f"Found {len(objs)} '{cat}': {locs}{more}.")
 
     # 3) room location
     if room:
-        res = await do("get_room_location", {"room": room})
-        r = res.get("room")
+        r = (await do("get_room_location", {"room": room})).get("room")
         if r:
             c = r["centroid"]
-            return {"answer": f"Room '{r['type']}' ({r['id']}) is centered at "
-                              f"({c[0]:.1f}, {c[1]:.1f}, {c[2]:.1f}).",
-                    "tool_calls": trace, "mode": "fallback"}
+            if is_zh:
+                return done(f"「{zh(r['type'])}」（{r['id']}）的中心位于 "
+                            f"({c[0]:.1f}, {c[1]:.1f}, {c[2]:.1f})。")
+            return done(f"Room '{r['type']}' ({r['id']}) is centered at "
+                        f"({c[0]:.1f}, {c[1]:.1f}, {c[2]:.1f}).")
 
     # 4) nothing matched
-    return {"answer": "I can list rooms, locate a room, or find objects by category. "
-                      "Try: 'list rooms', 'where is the kitchen', or 'where are the plants'.",
-            "tool_calls": trace, "mode": "fallback"}
+    if is_zh:
+        return done("我可以列出房间、定位某个房间，或按类别查找物体。"
+                    "试试：『有哪些房间』『厨房在哪里』『植物在哪里』。")
+    return done("I can list rooms, locate a room, or find objects by category. "
+                "Try: 'list rooms', 'where is the kitchen', or 'where are the plants'.")

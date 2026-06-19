@@ -10,3 +10,6 @@ __pycache__/
 
 # HSSD metadata cache (auto-downloaded by build_scene_graph.py)
 room_102344193/hssd-hab/semantics/objects.csv
+
+# Local LLM config for the chat backend
+mcp_service/.env

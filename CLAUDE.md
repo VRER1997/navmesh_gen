@@ -56,10 +56,12 @@ conda run -n scenegraph python -m mcp_service.test_query
 conda run -n scenegraph python -m mcp_service.server
 
 # run the chat backend (serves the viewer AND POST /chat)
-# optional real LLM (OpenAI protocol); omit to use the rule-based fallback:
-export SG_OPENAI_BASE_URL=... SG_OPENAI_API_KEY=... SG_OPENAI_MODEL=...
+# optional real LLM (OpenAI protocol): copy the example and fill it in
+# (app.py auto-loads mcp_service/.env). Omit to use the rule-based fallback.
+cp mcp_service/.env.example mcp_service/.env   # then edit SG_OPENAI_*
 conda run -n scenegraph uvicorn mcp_service.app:app --port 8000
 # open http://localhost:8000/output/scene_graph_viewer.html  (use the chat panel)
+# Chat answers in Chinese by default; POST /chat accepts {"lang":"en"} for English.
 ```
 
 ## Architecture
