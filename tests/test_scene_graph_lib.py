@@ -69,6 +69,19 @@ def test_assign_rooms_point_smallest_box_and_unassigned():
     assert objs[2]["room"] == "unassigned"
 
 
+@test
+def test_label_room_inference():
+    assert sg.label_room(["toilet", "basin", "mirror"]) == "bathroom"
+    assert sg.label_room(["bed", "seat", "seat"]) == "bedroom"
+    assert sg.label_room(["arcade_game", "arcade_game", "unknown"]) == "game_room"
+    assert sg.label_room(
+        ["baby_changing_station", "baby_changing_station", "baby_changing_station",
+         "baby_changing_station", "couch", "tv", "seat", "seat", "table"]) == "nursery"
+    assert sg.label_room(["seat", "seat", "seat", "table", "bar"]) == "living_room"
+    assert sg.label_room(["kitchen_appliance", "kitchen_utensil", "stool"]) == "kitchen"
+    assert sg.label_room(["carpet", "unknown"]) == "unknown_room"
+
+
 def main():
     for fn in TESTS:
         fn(); print("PASS", fn.__name__)

@@ -166,3 +166,22 @@ def assign_rooms(objs, rooms):
             o["room"] = min(hits, key=lambda r: box_area(r["box"]))["id"]
         else:
             o["room"] = "unassigned"
+
+
+def _marker_weight(cat):
+    return MARKER_WEIGHT.get(cat, 1)
+
+
+def label_room(categories):
+    """Infer a room type from member categories via weighted marker voting."""
+    scores = {}
+    for rtype, markers in ROOM_MARKERS.items():
+        scores[rtype] = sum(_marker_weight(c) for c in categories if c in markers)
+    best = max(scores.values())
+    if best == 0:
+        return "unknown_room"
+    winners = [rt for rt, s in scores.items() if s == best]
+    for rt in PRIORITY:                # deterministic tie-break
+        if rt in winners:
+            return rt
+    return winners[0]
