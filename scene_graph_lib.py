@@ -1,0 +1,84 @@
+import os
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+ROOM = os.path.join(BASE, "room_102344193")
+SCENE_JSON = os.path.join(ROOM, "hssd-hab/scenes/102344193.scene_instance.json")
+OBJECTS_DIR = os.path.join(ROOM, "hssd-hab/objects")
+LEXICON_PATH = os.path.join(ROOM, "hssd-hab/semantics/hssd-hab_semantic_lexicon.json")
+METADATA_CSV = os.path.join(ROOM, "hssd-hab/semantics/objects.csv")  # optional, best-effort
+OUTPUT_DIR = os.path.join(ROOM, "output")
+
+# Manual room boxes: (xmin, xmax, zmin, zmax) in habitat world coords (y is up).
+# Calibrated from the navmesh+object overlay. Boxes are authored non-overlapping.
+ROOMS = [
+    {"id": "room_0", "box": (-4.7, -1.4, -9.7, -5.8)},  # living / dining
+    {"id": "room_1", "box": (-9.7, -5.9, -9.0, -6.7)},  # game area
+    {"id": "room_2", "box": (-9.8, -6.7, -5.4, -0.8)},  # nursery / living
+    {"id": "room_3", "box": (-4.7, -1.3, -3.8, -0.8)},  # kitchen
+    {"id": "room_4", "box": (-0.1,  5.2, -9.7, -6.4)},  # bathroom / laundry
+    {"id": "room_5", "box": ( 1.0,  3.6, -5.9, -3.7)},  # closet / wash
+    {"id": "room_6", "box": (-0.2,  5.2, -3.6, -0.5)},  # bedroom / balcony
+]
+
+# Room-type inference (weighted marker voting).
+ROOM_MARKERS = {
+    "bathroom":    {"toilet", "shower", "basin", "towel_rack", "bathrobe", "bidet", "bathtub"},
+    "bedroom":     {"bed", "crib", "nightstand", "wardrobe"},
+    "nursery":     {"baby_changing_station"},
+    "kitchen":     {"kitchen_appliance", "kitchen_utensil", "bar", "refrigerator",
+                    "oven", "stove", "dishwasher", "sink"},
+    "living_room": {"couch", "sofa", "tv", "seat", "table", "armchair"},
+    "laundry":     {"washer_dryer", "laundry_basket", "machine"},
+    "game_room":   {"arcade_game"},
+    "balcony":     {"balcony"},
+    "closet":      {"hanging_clothes", "hanger", "wardrobe"},
+}
+# Higher weight => more diagnostic. Default weight is 1.
+MARKER_WEIGHT = {
+    "bed": 5,
+    "toilet": 3, "shower": 3, "basin": 3, "towel_rack": 3, "bathrobe": 3,
+    "bidet": 3, "bathtub": 3, "crib": 3, "nightstand": 3, "wardrobe": 3,
+    "baby_changing_station": 3, "kitchen_appliance": 3, "kitchen_utensil": 3,
+    "bar": 3, "refrigerator": 3, "oven": 3, "stove": 3, "dishwasher": 3,
+    "washer_dryer": 3, "laundry_basket": 3, "machine": 3, "arcade_game": 3,
+    "balcony": 3, "hanging_clothes": 3, "hanger": 3,
+}
+# Tie-break order when two room types score equally.
+PRIORITY = ["bathroom", "kitchen", "bedroom", "nursery", "laundry",
+            "game_room", "closet", "living_room", "balcony"]
+
+import json
+import glob
+
+
+def load_lexicon(path):
+    data = json.load(open(path))
+    return {c["id"]: c["name"] for c in data["classes"]}
+
+
+def load_semantic_ids(objects_dir):
+    out = {}
+    pattern = os.path.join(objects_dir, "**", "*.object_config.json")
+    for f in glob.glob(pattern, recursive=True):
+        h = os.path.basename(f).split(".")[0]
+        out[h] = json.load(open(f)).get("semantic_id")
+    return out
+
+
+def load_objects(scene_json, sem_ids, lexicon):
+    inst = json.load(open(scene_json))["object_instances"]
+    objs = []
+    for i, o in enumerate(inst):
+        h = o["template_name"]
+        sid = sem_ids.get(h)
+        cat = lexicon.get(sid, "unknown") if sid is not None else "unknown"
+        objs.append({
+            "id": f"obj_{i}",
+            "template": h,
+            "category": cat,
+            "semantic_id": sid,
+            "translation": list(o["translation"]),
+            "rotation": list(o["rotation"]),      # [w, x, y, z]
+            "scale": list(o.get("non_uniform_scale", [1.0, 1.0, 1.0])),
+        })
+    return objs
