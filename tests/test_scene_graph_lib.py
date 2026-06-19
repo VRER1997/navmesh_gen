@@ -102,6 +102,39 @@ def test_transform_aabb_rotation_y90():
     assert abs(lo[2] + 2) < 1e-6 and abs(hi[2] - 0) < 1e-6, (lo, hi)   # z from -x[0,2]
 
 
+@test
+def test_build_graph_structure():
+    objs = [
+        {"id": "obj_0", "category": "toilet", "semantic_id": 1, "template": "A",
+         "translation": [0, 0, 0], "rotation": [1, 0, 0, 0], "scale": [1, 1, 1],
+         "aabb": None, "room": "room_5"},
+        {"id": "obj_1", "category": "basin", "semantic_id": 2, "template": "B",
+         "translation": [1, 0, 1], "rotation": [1, 0, 0, 0], "scale": [1, 1, 1],
+         "aabb": None, "room": "room_5"},
+        {"id": "obj_2", "category": "unknown", "semantic_id": None, "template": "C",
+         "translation": [50, 0, 50], "rotation": [1, 0, 0, 0], "scale": [1, 1, 1],
+         "aabb": None, "room": "unassigned"},
+    ]
+    rooms = [{"id": "room_5", "box": (-1, 2, -1, 2)}]
+    g = sg.build_graph(objs, rooms)
+    assert g["scene_id"] == "102344193"
+    # rooms node list has the used room + a synthetic unassigned room
+    rids = {r["id"] for r in g["nodes"]["rooms"]}
+    assert rids == {"room_5", "unassigned"}, rids
+    r5 = next(r for r in g["nodes"]["rooms"] if r["id"] == "room_5")
+    assert r5["type"] == "bathroom"
+    assert set(r5["object_ids"]) == {"obj_0", "obj_1"}
+    # every edge endpoint must reference an existing node
+    ids = {"scene"} | rids | {o["id"] for o in g["nodes"]["objects"]}
+    for a, b in g["edges"]:
+        assert a in ids and b in ids, (a, b)
+    assert ["scene", "room_5"] in g["edges"]
+    assert ["room_5", "obj_0"] in g["edges"]
+    assert g["stats"]["num_objects"] == 3
+    assert g["stats"]["unassigned_objects"] == 1
+    assert g["stats"]["unknown_categories"] == 1
+
+
 def main():
     for fn in TESTS:
         fn(); print("PASS", fn.__name__)

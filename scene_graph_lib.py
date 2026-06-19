@@ -1,4 +1,10 @@
+import csv as _csv
+import glob
+import json
 import os
+import urllib.request
+
+import numpy as np
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 ROOM = os.path.join(BASE, "room_102344193")
@@ -47,10 +53,6 @@ MARKER_WEIGHT = {
 PRIORITY = ["bathroom", "kitchen", "bedroom", "nursery", "laundry",
             "game_room", "closet", "living_room", "balcony"]
 
-import json
-import glob
-
-
 def load_lexicon(path):
     data = json.load(open(path))
     return {c["id"]: c["name"] for c in data["classes"]}
@@ -83,9 +85,6 @@ def load_objects(scene_json, sem_ids, lexicon):
         })
     return objs
 
-
-import csv as _csv
-import urllib.request
 
 HSSD_METADATA_URL = (
     "https://huggingface.co/datasets/hssd/hssd-hab/resolve/main/semantics/objects.csv"
@@ -187,9 +186,6 @@ def label_room(categories):
     return winners[0]
 
 
-import numpy as np
-
-
 def _quat_to_matrix(q):
     """q = [w, x, y, z] -> 3x3 rotation matrix."""
     w, x, y, z = q
@@ -244,3 +240,74 @@ def compute_object_aabb(obj, objects_dir):
     lo, hi = transform_aabb(local[0], local[1], obj["translation"],
                             obj["rotation"], obj["scale"])
     return {"min": lo, "max": hi}
+
+
+SCENE_ID = "102344193"
+
+
+def _centroid(objs):
+    if not objs:
+        return [0.0, 0.0, 0.0]
+    arr = np.array([o["translation"] for o in objs], float)
+    return arr.mean(axis=0).tolist()
+
+
+def build_graph(objs, rooms):
+    """Assemble the Scene -> Room -> Object graph dict."""
+    by_room = {}
+    for o in objs:
+        by_room.setdefault(o["room"], []).append(o)
+
+    room_box = {r["id"]: r["box"] for r in rooms}
+    room_nodes, edges = [], []
+
+    # deterministic order: declared rooms first, then 'unassigned' if present
+    order = [r["id"] for r in rooms if r["id"] in by_room]
+    if "unassigned" in by_room:
+        order.append("unassigned")
+
+    for rid in order:
+        members = by_room[rid]
+        if rid == "unassigned":
+            rtype, box_xz = "unassigned", None
+        else:
+            rtype = label_room([m["category"] for m in members])
+            xmin, xmax, zmin, zmax = room_box[rid]
+            box_xz = [[xmin, zmin], [xmax, zmax]]
+        room_nodes.append({
+            "id": rid, "type": rtype, "bbox_xz": box_xz,
+            "centroid": _centroid(members),
+            "object_ids": [m["id"] for m in members],
+        })
+        edges.append(["scene", rid])
+        for m in members:
+            edges.append([rid, m["id"]])
+
+    obj_nodes = [{
+        "id": o["id"], "category": o["category"], "semantic_id": o["semantic_id"],
+        "template": o["template"], "translation": o["translation"],
+        "rotation": o["rotation"], "scale": o["scale"],
+        "aabb": o.get("aabb"), "room": o["room"],
+    } for o in objs]
+
+    trans = np.array([o["translation"] for o in objs], float)
+    scene_bbox = {"min": trans.min(axis=0).tolist(), "max": trans.max(axis=0).tolist()}
+
+    stats = {
+        "num_objects": len(objs),
+        "num_rooms": len([r for r in room_nodes if r["id"] != "unassigned"]),
+        "unknown_categories": sum(1 for o in objs if o["category"] == "unknown"),
+        "unassigned_objects": len(by_room.get("unassigned", [])),
+        "aabb_success": sum(1 for o in objs if o.get("aabb")),
+    }
+    return {
+        "scene_id": SCENE_ID,
+        "stats": stats,
+        "nodes": {
+            "scene": {"id": "scene", "bbox": scene_bbox,
+                      "rooms": [r["id"] for r in room_nodes]},
+            "rooms": room_nodes,
+            "objects": obj_nodes,
+        },
+        "edges": edges,
+    }
