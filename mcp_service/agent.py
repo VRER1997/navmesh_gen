@@ -38,7 +38,7 @@ def is_configured():
     return bool(base and key and model)
 
 
-async def stream_agent(prompt, tools_openai, call_tool, lang="zh"):
+async def stream_agent(prompt, tools_openai, call_tool, lang="zh", think=True):
     """Async generator of timeline events:
 
       {"type":"start","mode":...}
@@ -48,18 +48,19 @@ async def stream_agent(prompt, tools_openai, call_tool, lang="zh"):
       {"type":"done"}
 
     `lang` ('zh' default | 'en') controls the answer language.
+    `think` False hides reasoning (and uses SG_OPENAI_MODEL_NOTHINK if set).
     """
     mode = "openai" if is_configured() else "fallback"
     yield {"type": "start", "mode": mode}
     if mode == "openai":
-        async for ev in _stream_openai(prompt, tools_openai, call_tool, lang):
+        async for ev in _stream_openai(prompt, tools_openai, call_tool, lang, think):
             yield ev
     else:
         async for ev in _stream_fallback(prompt, call_tool, lang):
             yield ev
 
 
-async def run_agent(prompt, tools_openai, call_tool, lang="zh"):
+async def run_agent(prompt, tools_openai, call_tool, lang="zh", think=True):
     """Non-streaming wrapper: consume stream_agent and assemble the full result."""
     events, tool_calls, reasoning, answer, think_buf = [], [], [], [], []
     mode = "openai" if is_configured() else "fallback"
@@ -71,7 +72,7 @@ async def run_agent(prompt, tools_openai, call_tool, lang="zh"):
             reasoning.append(text)
             think_buf.clear()
 
-    async for ev in stream_agent(prompt, tools_openai, call_tool, lang):
+    async for ev in stream_agent(prompt, tools_openai, call_tool, lang, think):
         t = ev["type"]
         if t == "start":
             mode = ev["mode"]
@@ -104,9 +105,11 @@ def _delta_reasoning(delta):
     return extra.get("reasoning_content") or extra.get("reasoning")
 
 
-async def _stream_openai(prompt, tools_openai, call_tool, lang="zh", max_steps=6):
+async def _stream_openai(prompt, tools_openai, call_tool, lang="zh", think=True, max_steps=6):
     from openai import AsyncOpenAI
     base, key, model = _config()
+    if not think:
+        model = os.environ.get("SG_OPENAI_MODEL_NOTHINK") or model
     client = AsyncOpenAI(base_url=base, api_key=key)
     messages = [{"role": "system", "content": SYSTEM_PROMPT.get(lang, SYSTEM_PROMPT["zh"])},
                 {"role": "user", "content": prompt}]
@@ -122,7 +125,7 @@ async def _stream_openai(prompt, tools_openai, call_tool, lang="zh", max_steps=6
                 continue
             delta = chunk.choices[0].delta
             rc = _delta_reasoning(delta)
-            if rc:
+            if rc and think:                 # hide reasoning when thinking is off
                 yield {"type": "think_delta", "text": rc}
             if getattr(delta, "content", None):
                 content += delta.content

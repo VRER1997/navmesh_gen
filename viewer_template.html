@@ -42,7 +42,12 @@
   #chatlog .thinktext { color: #b89cc4; white-space: pre-wrap; font-size: 11px;
                         max-height: 180px; overflow: auto; margin-top: 3px;
                         border-left: 2px solid #5a3a5a; padding-left: 6px; }
-  #chatrow { display: flex; gap: 6px; margin-top: 6px; }
+  #chatrow { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+  #thinkToggle { width: 28px; height: 28px; border: none; border-radius: 6px;
+                 background: rgba(255,255,255,.08); color: #c8a6d6; cursor: pointer;
+                 font-size: 15px; line-height: 1; padding: 0; flex-shrink: 0; }
+  #thinkToggle:hover { background: rgba(255,255,255,.15); }
+  #thinkToggle.off { color: #777; }
   #chatInput { flex: 1; min-width: 0; padding: 5px; }
   #chatSend { padding: 5px 10px; border: none; border-radius: 4px;
               background: #2d6cdf; color: #fff; cursor: pointer; }
@@ -76,6 +81,7 @@
   <div class="panel-title">Ask (MCP + LLM)</div>
   <div id="chatlog"></div>
   <div id="chatrow">
+    <button id="thinkToggle" title="Toggle thinking (思考模式)">💭</button>
     <input id="chatInput" type="text" placeholder="e.g. where is the kitchen?" />
     <button id="chatSend">Send</button>
   </div>
@@ -375,6 +381,8 @@ animate();
 const chatlog = document.getElementById('chatlog');
 const chatInput = document.getElementById('chatInput');
 const chatSend = document.getElementById('chatSend');
+const thinkToggle = document.getElementById('thinkToggle');
+let thinkOn = true;
 function chatLine(cls, text) {
   const d = document.createElement('div');
   d.className = cls; d.textContent = text;
@@ -428,7 +436,7 @@ async function ask() {
   try {
     const r = await fetch('/chat/stream', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: q }) });
+      body: JSON.stringify({ prompt: q, think: thinkOn }) });
     if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
     const reader = r.body.getReader();
     const dec = new TextDecoder();
@@ -449,6 +457,12 @@ async function ask() {
 }
 chatSend.addEventListener('click', ask);
 chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+thinkToggle.addEventListener('click', () => {
+  thinkOn = !thinkOn;
+  thinkToggle.textContent = thinkOn ? '💭' : '🚫';
+  thinkToggle.className = thinkOn ? '' : 'off';
+  thinkToggle.title = thinkOn ? '思考模式：开 (click to turn off)' : '思考模式：关 (click to turn on)';
+});
 
 // --- Resizable right panel (drag the left-edge handle) ---
 const panel = document.getElementById('panel');

@@ -81,6 +81,9 @@ async def chat(req: Request):
     body = await req.json()
     prompt = (body.get("prompt") or "").strip()
     lang = body.get("lang") or "zh"
+    think = body.get("think")
+    if think is None:
+        think = True
     if not prompt:
         return {"answer": "（空提问）" if lang == "zh" else "(empty prompt)",
                 "tool_calls": [], "mode": "none"}
@@ -88,7 +91,7 @@ async def chat(req: Request):
     async def call_tool(name, args):
         return _extract(await app.state.session.call_tool(name, args))
 
-    return await run_agent(prompt, app.state.tools_openai, call_tool, lang)
+    return await run_agent(prompt, app.state.tools_openai, call_tool, lang, think)
 
 
 @app.post("/chat/stream")
@@ -96,6 +99,9 @@ async def chat_stream(req: Request):
     body = await req.json()
     prompt = (body.get("prompt") or "").strip()
     lang = body.get("lang") or "zh"
+    think = body.get("think")
+    if think is None:
+        think = True
 
     async def call_tool(name, args):
         return _extract(await app.state.session.call_tool(name, args))
@@ -105,7 +111,7 @@ async def chat_stream(req: Request):
             yield "data: " + json.dumps({"type": "done"}) + "\n\n"
             return
         try:
-            async for ev in stream_agent(prompt, app.state.tools_openai, call_tool, lang):
+            async for ev in stream_agent(prompt, app.state.tools_openai, call_tool, lang, think):
                 yield "data: " + json.dumps(ev, ensure_ascii=False) + "\n\n"
         except Exception as e:  # surface backend errors to the client stream
             yield "data: " + json.dumps({"type": "error", "message": str(e)}) + "\n\n"
