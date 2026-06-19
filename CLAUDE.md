@@ -44,6 +44,9 @@ The MCP service and chat backend live in `mcp_service/` and run in a **dedicated
 Python 3.11 conda env** (`scenegraph`) — the habitat env is 3.9 but the MCP SDK
 needs ≥3.10, and the service only reads `scene_graph.json` (no habitat).
 
+Quick start: `./run_chat.sh --setup` (first time) then `./run_chat.sh`, and open
+`http://localhost:8000/output/scene_graph_viewer.html`. Manual equivalents:
+
 ```bash
 # one-time setup
 conda create -n scenegraph python=3.11 -y
