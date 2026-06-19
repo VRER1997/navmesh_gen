@@ -33,6 +33,23 @@ def test_parse_metadata_csv(tmpdir=None):
 
 
 @test
+def test_parse_metadata_csv_fallback_chain():
+    """main_category wins; else wnsynsetkey head; else first tag; normalized."""
+    import tempfile
+    csv = (
+        "id,wnsynsetkey,floorplanner-category-tags,main_category\n"
+        "A,showerhead.n.01,Shower heads,\n"            # wnsynsetkey head
+        "B,,\"Coffee Tables,Tables,Furniture\",\n"      # first tag, normalized
+        "C,toilet.n.02,Toilets,Toilet Seat\n"           # main_category wins, normalized
+        "D,,,\n"                                          # nothing -> skipped
+    )
+    p = os.path.join(tempfile.gettempdir(), "objects_test_fallback.csv")
+    open(p, "w").write(csv)
+    m = sg.parse_metadata_csv(p)
+    assert m == {"A": "showerhead", "B": "coffee_tables", "C": "toilet_seat"}, m
+
+
+@test
 def test_recover_categories_fills_unknown():
     objs = [
         {"id": "obj_0", "template": "AAA", "category": "unknown", "semantic_id": None},

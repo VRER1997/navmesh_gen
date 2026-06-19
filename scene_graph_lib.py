@@ -92,24 +92,44 @@ HSSD_METADATA_URL = (
 )
 
 
-def parse_metadata_csv(path):
-    """Parse an HSSD object metadata CSV into {object_hash: category}.
+def _clean_label(s):
+    """Normalize a raw category string to a lexicon-style token."""
+    return s.strip().lower().replace(" ", "_")
 
-    Auto-detects an id-like column and a category-like column.
+
+def parse_metadata_csv(path):
+    """Parse an HSSD object metadata CSV into {object_hash: clean_category}.
+
+    Derives ONE clean label per object, preferring the cleanest available
+    HSSD column: 'main_category', else the head of 'wnsynsetkey'
+    (e.g. 'showerhead.n.01' -> 'showerhead'), else the first tag of
+    'floorplanner-category-tags'. The raw tag column is a comma-joined
+    taxonomy path, so it is only a last resort and only its first entry is used.
     """
     rows = list(_csv.DictReader(open(path, newline="")))
     if not rows:
         return {}
     cols = rows[0].keys()
-    id_col = next((c for c in cols if c.lower() in ("id", "object_id", "hash", "name")), None)
-    cat_col = next((c for c in cols if "categor" in c.lower()), None)
-    if id_col is None or cat_col is None:
+    id_col = next((c for c in cols if c.lower() in ("id", "object_id", "hash")), None)
+    if id_col is None:
         return {}
     out = {}
     for r in rows:
-        k, v = r.get(id_col), r.get(cat_col)
-        if k and v:
-            out[k] = v
+        k = r.get(id_col)
+        if not k:
+            continue
+        main = (r.get("main_category") or "").strip()
+        wn = (r.get("wnsynsetkey") or "").strip()
+        tags = (r.get("floorplanner-category-tags") or "").strip()
+        if main:
+            cat = main
+        elif wn:
+            cat = wn.split(".")[0]
+        elif tags:
+            cat = tags.split(",")[0]
+        else:
+            continue
+        out[k] = _clean_label(cat)
     return out
 
 
