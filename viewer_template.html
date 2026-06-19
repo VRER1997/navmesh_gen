@@ -1,0 +1,150 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Scene Graph 102344193</title>
+<style>
+  body { margin: 0; font-family: sans-serif; background: #111; color: #eee; }
+  .panel { position: relative; width: 100vw; height: 50vh; }
+  .label { position: absolute; left: 8px; top: 6px; padding: 2px 8px;
+           background: rgba(0,0,0,.5); border-radius: 4px; font-size: 13px; z-index: 2; }
+  #divider { height: 2px; background: #444; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="panel" id="topPanel"><div class="label">Scene graph nodes (real positions)</div></div>
+<div id="divider"></div>
+<div class="panel" id="botPanel"><div class="label">GLB stage shell</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const PALETTE = [0xe6194b,0x3cb44b,0xffe119,0x4363d8,0xf58231,
+                 0x911eb4,0x46f0f0,0xf032e6,0xbcf60c,0xfabebe];
+
+function makeRenderer(el) {
+  const r = new THREE.WebGLRenderer({ antialias: true });
+  r.setSize(el.clientWidth, el.clientHeight);
+  r.setPixelRatio(window.devicePixelRatio);
+  el.appendChild(r.domElement);
+  return r;
+}
+
+function textSprite(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0,0,256,64);
+  ctx.font = '28px sans-serif'; ctx.fillStyle = '#fff';
+  ctx.fillText(text, 8, 42);
+  const tex = new THREE.CanvasTexture(c);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  spr.scale.set(1.2, 0.3, 1);
+  return spr;
+}
+
+const top = document.getElementById('topPanel');
+const bot = document.getElementById('botPanel');
+const rTop = makeRenderer(top);
+const rBot = makeRenderer(bot);
+
+const aspect = top.clientWidth / top.clientHeight;
+const camera = new THREE.PerspectiveCamera(55, aspect, 0.05, 500);
+camera.position.set(-3, 12, 6);
+
+// One controls instance drives the shared camera; listen on both canvases.
+const controls = new OrbitControls(camera, rTop.domElement);
+const controls2 = new OrbitControls(camera, rBot.domElement);
+controls2.addEventListener('change', () => controls.update());
+
+const sceneTop = new THREE.Scene();
+const sceneBot = new THREE.Scene();
+sceneTop.add(new THREE.AmbientLight(0xffffff, 0.9));
+const d1 = new THREE.DirectionalLight(0xffffff, 0.7); d1.position.set(5,10,5);
+sceneTop.add(d1);
+sceneBot.add(new THREE.AmbientLight(0xffffff, 0.9));
+const d2 = new THREE.DirectionalLight(0xffffff, 0.7); d2.position.set(5,10,5);
+sceneBot.add(d2);
+
+fetch('./scene_graph.json').then(r => r.json()).then(g => {
+  const roomColor = {}; let ci = 0;
+  for (const r of g.nodes.rooms) {
+    roomColor[r.id] = r.id === 'unassigned' ? 0x888888 : PALETTE[ci++ % PALETTE.length];
+  }
+  const pos = {};  // node id -> THREE.Vector3
+
+  // object nodes at real positions
+  const objGeo = new THREE.SphereGeometry(0.08, 12, 12);
+  for (const o of g.nodes.objects) {
+    const p = new THREE.Vector3(o.translation[0], o.translation[1], o.translation[2]);
+    pos[o.id] = p;
+    const m = new THREE.Mesh(objGeo,
+      new THREE.MeshStandardMaterial({ color: roomColor[o.room] || 0xffffff }));
+    m.position.copy(p); sceneTop.add(m);
+  }
+  // room nodes lifted above their objects; scene node highest
+  const ys = g.nodes.objects.map(o => o.translation[1]);
+  const roomY = (ys.length ? Math.max(...ys) : 0) + 1.0;
+  const roomGeo = new THREE.SphereGeometry(0.22, 16, 16);
+  for (const r of g.nodes.rooms) {
+    const p = new THREE.Vector3(r.centroid[0], roomY, r.centroid[2]);
+    pos[r.id] = p;
+    const m = new THREE.Mesh(roomGeo,
+      new THREE.MeshStandardMaterial({ color: roomColor[r.id] }));
+    m.position.copy(p); sceneTop.add(m);
+    const lab = textSprite(r.type); lab.position.copy(p).add(new THREE.Vector3(0,0.4,0));
+    sceneTop.add(lab);
+  }
+  const sc = g.nodes.scene.bbox;
+  const center = new THREE.Vector3(
+    (sc.min[0]+sc.max[0])/2, roomY + 1.5, (sc.min[2]+sc.max[2])/2);
+  pos['scene'] = center;
+  const sm = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xffffff }));
+  sm.position.copy(center); sceneTop.add(sm);
+
+  // edges
+  const pts = [];
+  for (const [a, b] of g.edges) {
+    if (pos[a] && pos[b]) { pts.push(pos[a].clone(), pos[b].clone()); }
+  }
+  const eg = new THREE.BufferGeometry().setFromPoints(pts);
+  sceneTop.add(new THREE.LineSegments(eg,
+    new THREE.LineBasicMaterial({ color: 0x999999, transparent: true, opacity: 0.5 })));
+
+  controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
+  controls.update();
+});
+
+new GLTFLoader().load('../hssd-hab/stages/102344193.glb',
+  gltf => sceneBot.add(gltf.scene),
+  undefined,
+  err => console.error('GLB load failed', err));
+
+function resize() {
+  for (const [el, r] of [[top, rTop], [bot, rBot]]) {
+    r.setSize(el.clientWidth, el.clientHeight);
+  }
+  camera.aspect = top.clientWidth / top.clientHeight;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  rTop.render(sceneTop, camera);
+  rBot.render(sceneBot, camera);
+}
+animate();
+</script>
+</body>
+</html>
