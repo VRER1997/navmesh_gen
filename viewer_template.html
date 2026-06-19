@@ -44,6 +44,9 @@
   <div class="row">
     <label class="check"><input id="objLabelToggle" type="checkbox" checked /> Object labels</label>
   </div>
+  <div class="row">
+    <label class="check"><input id="langToggle" type="checkbox" /> 中文标签 (Chinese labels)</label>
+  </div>
   <div class="panel-title" id="infoTitle">Selected node (JSON)</div>
   <pre id="info">Click a node (object / room / scene) to see its subtree.</pre>
 </div>
@@ -57,6 +60,27 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 const PALETTE = [0xe6194b,0x3cb44b,0xffe119,0x4363d8,0xf58231,
                  0x911eb4,0x46f0f0,0xf032e6,0xbcf60c,0xfabebe];
 const NODE_LIFT = 0.5;   // raise the whole graph so markers clear the furniture
+
+// English label -> Chinese, for the language toggle. Covers room types + the
+// object categories present in this scene; unmapped terms fall back to English.
+const LABELS = {
+  // room types
+  bathroom: '卫生间', bedroom: '卧室', game_room: '游戏室', kitchen: '厨房',
+  living_room: '客厅', nursery: '育婴室', unassigned: '未分配',
+  // object categories
+  animal: '动物', arcade_game: '街机', art_frame: '画框',
+  baby_changing_station: '婴儿护理台', bag: '包', balcony: '阳台', bar: '吧台',
+  basin: '洗手盆', basket: '篮子', bathrobe: '浴袍', bed: '床', cabinet: '柜子',
+  candle: '蜡烛', carpet: '地毯', computer: '电脑', couch: '沙发',
+  'decorative_&_living_accessories': '装饰摆件', dishwasher: '洗碗机', door: '门',
+  hanger: '衣架', hanging_clothes: '挂衣', kitchen_appliance: '厨房电器',
+  kitchen_utensil: '厨具', lamp: '灯', laundry_basket: '洗衣篮', machine: '机器',
+  mantel_clock: '座钟', mirror: '镜子', picture: '图画', picture_frame: '相框',
+  plant: '植物', seat: '座椅', shelf: '架子', shower: '淋浴', stool: '凳子',
+  surfboard: '冲浪板', table: '桌子', toilet: '马桶', towel_rack: '毛巾架',
+  tray: '托盘', tv: '电视', wardrobe: '衣柜', washer_dryer: '洗烘一体机',
+  window: '窗户',
+};
 
 // Single full-screen scene + camera: the graph nodes and the furnished room
 // share ONE 3D space (no split viewports). One OrbitControls drives the camera.
@@ -90,14 +114,15 @@ function applyClip(root) {
 const clipRange = document.getElementById('clipRange');
 const clipVal = document.getElementById('clipVal');
 const objLabelToggle = document.getElementById('objLabelToggle');
+const langToggle = document.getElementById('langToggle');
 const info = document.getElementById('info');
 clipRange.addEventListener('input', () => {
   clipPlane.constant = parseFloat(clipRange.value);
   clipVal.textContent = parseFloat(clipRange.value).toFixed(2);
 });
 
-// Text label sized to its content (no horizontal squishing). `h` = world height.
-function textSprite(text, h = 0.3) {
+// A text texture sized to its content (no horizontal squishing).
+function labelTexture(text) {
   const pad = 8, font = 28;
   const meas = document.createElement('canvas').getContext('2d');
   meas.font = font + 'px sans-serif';
@@ -107,10 +132,22 @@ function textSprite(text, h = 0.3) {
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, w, 64);
   ctx.font = font + 'px sans-serif'; ctx.fillStyle = '#fff';
   ctx.textBaseline = 'middle'; ctx.fillText(text, pad, 34);
-  const tex = new THREE.CanvasTexture(c);
+  return { tex: new THREE.CanvasTexture(c), w };
+}
+// Label sprite keyed by canonical English term (userData.en); `h` = world height.
+function textSprite(en, h = 0.3) {
+  const { tex, w } = labelTexture(en);
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
   spr.scale.set(h * (w / 64), h, 1);
+  spr.userData = { en, h };
   return spr;
+}
+// Re-render a label sprite's text (used when switching language).
+function setSpriteText(spr, text) {
+  const { tex, w } = labelTexture(text);
+  spr.material.map.dispose();
+  spr.material.map = tex; spr.material.needsUpdate = true;
+  spr.scale.set(spr.userData.h * (w / 64), spr.userData.h, 1);
 }
 
 const loader = new GLTFLoader();
@@ -171,6 +208,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   const ys = g.nodes.objects.map(o => o.translation[1]);
   const roomY = (ys.length ? Math.max(...ys) : 0) + 1.0 + NODE_LIFT;
   const roomGeo = new THREE.SphereGeometry(0.22, 16, 16);
+  const roomLabels = [];
   for (const r of g.nodes.rooms) {
     const p = new THREE.Vector3(r.centroid[0], roomY, r.centroid[2]);
     pos[r.id] = p;
@@ -179,7 +217,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     m.position.copy(p); m.userData.nodeId = r.id; pickable.push(m); scene.add(m);
     const lab = textSprite(r.type, 0.34);
     lab.position.copy(p).add(new THREE.Vector3(0, 0.4, 0));
-    scene.add(lab);
+    scene.add(lab); roomLabels.push(lab);
   }
   const sc = g.nodes.scene.bbox;
   const center = new THREE.Vector3(
@@ -201,6 +239,17 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
 
   controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
   controls.update();
+
+  // Language toggle: re-render every label in EN or ZH.
+  const allLabels = objLabels.concat(roomLabels);
+  function applyLang() {
+    for (const s of allLabels) {
+      const txt = langToggle.checked ? (LABELS[s.userData.en] || s.userData.en) : s.userData.en;
+      setSpriteText(s, txt);
+    }
+  }
+  langToggle.addEventListener('change', applyLang);
+  applyLang();
 
   // furnished room: load every object GLB at its instance pose (clipped)
   for (const o of g.nodes.objects) {
