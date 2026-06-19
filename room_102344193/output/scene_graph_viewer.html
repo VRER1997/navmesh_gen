@@ -6,14 +6,9 @@
 <style>
   body { margin: 0; font-family: sans-serif; background: #111; color: #eee; overflow: hidden; }
   canvas { display: block; }
-  /* Label overlays must not intercept drags: pointer-events none. */
-  .label { position: fixed; left: 8px; padding: 2px 8px; pointer-events: none;
+  .label { position: fixed; left: 8px; top: 6px; padding: 2px 8px; pointer-events: none;
            background: rgba(0,0,0,.5); border-radius: 4px; font-size: 13px; z-index: 2; }
-  #topLabel { top: 6px; }
-  #botLabel { top: calc(50% + 6px); }
-  #divider { position: fixed; left: 0; right: 0; top: 50%; height: 2px;
-             background: #444; pointer-events: none; z-index: 2; }
-  #clip { position: fixed; right: 10px; top: calc(50% + 10px); z-index: 3;
+  #clip { position: fixed; right: 10px; top: 10px; z-index: 3;
           background: rgba(0,0,0,.6); padding: 8px 10px; border-radius: 6px;
           font-size: 12px; display: flex; align-items: center; gap: 8px; }
   #clip input { width: 160px; }
@@ -26,9 +21,7 @@
 </script>
 </head>
 <body>
-<div class="label" id="topLabel">Scene graph nodes (real positions)</div>
-<div class="label" id="botLabel">Furnished scene (roof clipped)</div>
-<div id="divider"></div>
+<div class="label" id="legend">Scene graph + furnished room (roof clipped) — drag to orbit</div>
 <div id="clip"><span>roof clip&nbsp;y</span>
   <input id="clipRange" type="range" min="0" max="4" step="0.05" value="2.4" />
   <span id="clipVal">2.40</span></div>
@@ -42,17 +35,27 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 const PALETTE = [0xe6194b,0x3cb44b,0xffe119,0x4363d8,0xf58231,
                  0x911eb4,0x46f0f0,0xf032e6,0xbcf60c,0xfabebe];
 
-// Single canvas, single camera, single OrbitControls. The window is split into
-// two stacked viewports (scissor regions) that render two scenes from the SAME
-// camera, so dragging anywhere orbits both halves in lockstep.
+// Single full-screen scene + camera: the graph nodes and the furnished room
+// share ONE 3D space (no split viewports). One OrbitControls drives the camera.
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.localClippingEnabled = true;
 document.body.appendChild(renderer.domElement);
 
+const camera = new THREE.PerspectiveCamera(
+  55, window.innerWidth / window.innerHeight, 0.05, 500);
+camera.position.set(-3, 12, 6);
+const controls = new OrbitControls(camera, renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x111111);
+scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+const dir = new THREE.DirectionalLight(0xffffff, 0.7); dir.position.set(5, 10, 5);
+scene.add(dir);
+
 // World-space horizontal plane: keep geometry with y <= clipPlane.constant.
-// (normal points down, so -y + constant >= 0  <=>  y <= constant.)
+// Applied only to the GLB room meshes, so the floating graph nodes stay visible.
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 2.4);
 function applyClip(root) {
   root.traverse(n => {
@@ -68,19 +71,6 @@ clipRange.addEventListener('input', () => {
   clipVal.textContent = parseFloat(clipRange.value).toFixed(2);
 });
 
-function halfAspect() { return window.innerWidth / (window.innerHeight / 2); }
-const camera = new THREE.PerspectiveCamera(55, halfAspect(), 0.05, 500);
-camera.position.set(-3, 12, 6);
-const controls = new OrbitControls(camera, renderer.domElement);
-
-const sceneTop = new THREE.Scene();   // scene-graph nodes
-const sceneBot = new THREE.Scene();   // GLB stage shell
-for (const s of [sceneTop, sceneBot]) {
-  s.add(new THREE.AmbientLight(0xffffff, 0.9));
-  const d = new THREE.DirectionalLight(0xffffff, 0.7); d.position.set(5, 10, 5);
-  s.add(d);
-}
-
 function textSprite(text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
   const ctx = c.getContext('2d');
@@ -92,70 +82,6 @@ function textSprite(text) {
   spr.scale.set(1.2, 0.3, 1);
   return spr;
 }
-
-fetch('./scene_graph.json').then(r => r.json()).then(g => {
-  const roomColor = {}; let ci = 0;
-  for (const r of g.nodes.rooms) {
-    roomColor[r.id] = r.id === 'unassigned' ? 0x888888 : PALETTE[ci++ % PALETTE.length];
-  }
-  const pos = {};  // node id -> THREE.Vector3
-
-  // object nodes at real positions
-  const objGeo = new THREE.SphereGeometry(0.08, 12, 12);
-  for (const o of g.nodes.objects) {
-    const p = new THREE.Vector3(o.translation[0], o.translation[1], o.translation[2]);
-    pos[o.id] = p;
-    const m = new THREE.Mesh(objGeo,
-      new THREE.MeshStandardMaterial({ color: roomColor[o.room] || 0xffffff }));
-    m.position.copy(p); sceneTop.add(m);
-  }
-  // room nodes lifted above their objects; scene node highest
-  const ys = g.nodes.objects.map(o => o.translation[1]);
-  const roomY = (ys.length ? Math.max(...ys) : 0) + 1.0;
-  const roomGeo = new THREE.SphereGeometry(0.22, 16, 16);
-  for (const r of g.nodes.rooms) {
-    const p = new THREE.Vector3(r.centroid[0], roomY, r.centroid[2]);
-    pos[r.id] = p;
-    const m = new THREE.Mesh(roomGeo,
-      new THREE.MeshStandardMaterial({ color: roomColor[r.id] }));
-    m.position.copy(p); sceneTop.add(m);
-    const lab = textSprite(r.type); lab.position.copy(p).add(new THREE.Vector3(0, 0.4, 0));
-    sceneTop.add(lab);
-  }
-  const sc = g.nodes.scene.bbox;
-  const center = new THREE.Vector3(
-    (sc.min[0] + sc.max[0]) / 2, roomY + 1.5, (sc.min[2] + sc.max[2]) / 2);
-  pos['scene'] = center;
-  const sm = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16),
-    new THREE.MeshStandardMaterial({ color: 0xffffff }));
-  sm.position.copy(center); sceneTop.add(sm);
-
-  // edges
-  const pts = [];
-  for (const [a, b] of g.edges) {
-    if (pos[a] && pos[b]) { pts.push(pos[a].clone(), pos[b].clone()); }
-  }
-  const eg = new THREE.BufferGeometry().setFromPoints(pts);
-  sceneTop.add(new THREE.LineSegments(eg,
-    new THREE.LineBasicMaterial({ color: 0x999999, transparent: true, opacity: 0.5 })));
-
-  controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
-  controls.update();
-
-  // Bottom panel: load every furniture GLB at its instance pose (clipped).
-  for (const o of g.nodes.objects) {
-    if (!o.render_asset) continue;
-    loader.load(o.render_asset, gltf => {
-      const m = gltf.scene;
-      m.position.set(o.translation[0], o.translation[1], o.translation[2]);
-      // scene_graph rotation is [w,x,y,z]; THREE.Quaternion is (x,y,z,w).
-      m.quaternion.set(o.rotation[1], o.rotation[2], o.rotation[3], o.rotation[0]);
-      m.scale.set(o.scale[0], o.scale[1], o.scale[2]);
-      applyClip(m);
-      sceneBot.add(m);
-    }, undefined, err => console.error('object GLB failed', o.render_asset, err));
-  }
-}).catch(err => console.error('scene_graph.json load failed', err));
 
 const loader = new GLTFLoader();
 // ~75/95 HSSD object GLBs use KHR_texture_basisu (KTX2). Without a KTX2Loader,
@@ -169,7 +95,7 @@ loader.setKTX2Loader(ktx2);
 loader.load('../hssd-hab/stages/102344193.glb',
   gltf => {
     applyClip(gltf.scene);
-    sceneBot.add(gltf.scene);
+    scene.add(gltf.scene);
     const ceilY = new THREE.Box3().setFromObject(gltf.scene).max.y;
     if (isFinite(ceilY)) {
       const def = Math.max(0, ceilY - 0.3);
@@ -182,29 +108,83 @@ loader.load('../hssd-hab/stages/102344193.glb',
   undefined,
   err => console.error('stage GLB load failed', err));
 
+fetch('./scene_graph.json').then(r => r.json()).then(g => {
+  const roomColor = {}; let ci = 0;
+  for (const r of g.nodes.rooms) {
+    roomColor[r.id] = r.id === 'unassigned' ? 0x888888 : PALETTE[ci++ % PALETTE.length];
+  }
+  const pos = {};  // node id -> THREE.Vector3
+
+  // object nodes at real positions (markers sit at their furniture)
+  const objGeo = new THREE.SphereGeometry(0.08, 12, 12);
+  for (const o of g.nodes.objects) {
+    const p = new THREE.Vector3(o.translation[0], o.translation[1], o.translation[2]);
+    pos[o.id] = p;
+    const m = new THREE.Mesh(objGeo, new THREE.MeshStandardMaterial({
+      color: roomColor[o.room] || 0xffffff,
+      emissive: roomColor[o.room] || 0xffffff, emissiveIntensity: 0.4 }));
+    m.position.copy(p); scene.add(m);
+  }
+  // room nodes float above the room; scene node highest
+  const ys = g.nodes.objects.map(o => o.translation[1]);
+  const roomY = (ys.length ? Math.max(...ys) : 0) + 1.0;
+  const roomGeo = new THREE.SphereGeometry(0.22, 16, 16);
+  for (const r of g.nodes.rooms) {
+    const p = new THREE.Vector3(r.centroid[0], roomY, r.centroid[2]);
+    pos[r.id] = p;
+    const m = new THREE.Mesh(roomGeo, new THREE.MeshStandardMaterial({
+      color: roomColor[r.id], emissive: roomColor[r.id], emissiveIntensity: 0.5 }));
+    m.position.copy(p); scene.add(m);
+    const lab = textSprite(r.type); lab.position.copy(p).add(new THREE.Vector3(0, 0.4, 0));
+    scene.add(lab);
+  }
+  const sc = g.nodes.scene.bbox;
+  const center = new THREE.Vector3(
+    (sc.min[0] + sc.max[0]) / 2, roomY + 1.5, (sc.min[2] + sc.max[2]) / 2);
+  pos['scene'] = center;
+  const sm = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff,
+      emissiveIntensity: 0.4 }));
+  sm.position.copy(center); scene.add(sm);
+
+  // hierarchy edges (drawn on top so the tree stays readable through furniture)
+  const pts = [];
+  for (const [a, b] of g.edges) {
+    if (pos[a] && pos[b]) { pts.push(pos[a].clone(), pos[b].clone()); }
+  }
+  const eg = new THREE.BufferGeometry().setFromPoints(pts);
+  scene.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({
+    color: 0xbbbbbb, transparent: true, opacity: 0.45, depthTest: false })));
+
+  controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
+  controls.update();
+
+  // furnished room: load every object GLB at its instance pose (clipped)
+  for (const o of g.nodes.objects) {
+    if (!o.render_asset) continue;
+    loader.load(o.render_asset, gltf => {
+      const m = gltf.scene;
+      m.position.set(o.translation[0], o.translation[1], o.translation[2]);
+      // scene_graph rotation is [w,x,y,z]; THREE.Quaternion is (x,y,z,w).
+      m.quaternion.set(o.rotation[1], o.rotation[2], o.rotation[3], o.rotation[0]);
+      m.scale.set(o.scale[0], o.scale[1], o.scale[2]);
+      applyClip(m);
+      scene.add(m);
+    }, undefined, err => console.error('object GLB failed', o.render_asset, err));
+  }
+}).catch(err => console.error('scene_graph.json load failed', err));
+
 function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
-  camera.aspect = halfAspect();
+  camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', onResize);
 
-function renderSplit() {
-  const w = window.innerWidth, h = window.innerHeight, half = Math.floor(h / 2);
-  renderer.setScissorTest(true);
-  // WebGL viewport origin is bottom-left, so the top half is the upper region.
-  renderer.setViewport(0, half, w, h - half);
-  renderer.setScissor(0, half, w, h - half);
-  renderer.render(sceneTop, camera);
-  renderer.setViewport(0, 0, w, half);
-  renderer.setScissor(0, 0, w, half);
-  renderer.render(sceneBot, camera);
-}
-
 function animate() {
   requestAnimationFrame(animate);
   controls.update();
-  renderSplit();
+  renderer.render(scene, camera);
 }
 animate();
 </script>
