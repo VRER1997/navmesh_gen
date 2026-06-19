@@ -38,6 +38,30 @@ python -m http.server 8000
 # http://localhost:8000/room_102344193/output/scene_graph_viewer.html
 ```
 
+### Scene-graph MCP service + chat (separate `scenegraph` env)
+
+The MCP service and chat backend live in `mcp_service/` and run in a **dedicated
+Python 3.11 conda env** (`scenegraph`) — the habitat env is 3.9 but the MCP SDK
+needs ≥3.10, and the service only reads `scene_graph.json` (no habitat).
+
+```bash
+# one-time setup
+conda create -n scenegraph python=3.11 -y
+conda run -n scenegraph pip install -r mcp_service/requirements.txt
+
+# run the MCP unit tests
+conda run -n scenegraph python -m mcp_service.test_query
+
+# run the MCP server standalone (stdio)
+conda run -n scenegraph python -m mcp_service.server
+
+# run the chat backend (serves the viewer AND POST /chat)
+# optional real LLM (OpenAI protocol); omit to use the rule-based fallback:
+export SG_OPENAI_BASE_URL=... SG_OPENAI_API_KEY=... SG_OPENAI_MODEL=...
+conda run -n scenegraph uvicorn mcp_service.app:app --port 8000
+# open http://localhost:8000/output/scene_graph_viewer.html  (use the chat panel)
+```
+
 ## Architecture
 
 ### Pipeline: Scene → Navmesh → Path → Visualization
@@ -78,6 +102,25 @@ perception/CLIP.
   ceiling on load). Dragging anywhere orbits both panels in lockstep. Must be
   served over HTTP (it `fetch`es the JSON and loads the GLBs).
 - **`tests/test_scene_graph_lib.py`**: dependency-free assert runner (no pytest).
+
+### mcp_service/ (MCP server + LLM chat, habitat-free, py3.11)
+
+- **`scene_graph_query.py`**: pure query layer over `scene_graph.json` —
+  `list_rooms`, `get_room_location`, `get_object_location`, `find_objects`
+  (match rooms by id/type, objects by id/category). Single source of truth.
+- **`server.py`**: real MCP server (`mcp` SDK / FastMCP, stdio) exposing those 4
+  as tools. Each returns a single **dict envelope** (`{"rooms":...}` /
+  `{"room":...}` / `{"objects":...}`) because FastMCP emits one content block per
+  list element, which makes bare lists ambiguous on the client.
+- **`agent.py`**: minimal agent. `run_agent(prompt, tools_openai, call_tool)`.
+  OpenAI-protocol tool-calling when `SG_OPENAI_{BASE_URL,API_KEY,MODEL}` are set;
+  otherwise a rule-based fallback that still invokes the real MCP tools. Returns
+  `{answer, tool_calls:[{name,arguments,result}], mode}`. A future langgraph
+  agent can replace this while reusing `server.py` unchanged.
+- **`app.py`**: FastAPI — lifespan opens one MCP stdio client session; serves the
+  viewer (root = `room_102344193/`) and `POST /chat`. Same-origin, no CORS.
+- The viewer's right-panel chat box posts to `/chat` and shows the answer plus
+  the MCP-call trace (tool name/args/result + agent mode).
 
 ### navmesh_path_planning.py (core script)
 

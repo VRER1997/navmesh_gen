@@ -27,6 +27,16 @@
   #saveJson { margin-top: 8px; padding: 7px; border: none; border-radius: 4px;
               background: #2d6cdf; color: #fff; font-size: 12px; cursor: pointer; }
   #saveJson:hover { background: #3b7bf0; }
+  #chatlog { margin-top: 6px; max-height: 150px; overflow: auto; padding: 6px;
+             border-radius: 4px; background: rgba(0,0,0,.3); font-size: 12px; }
+  #chatlog .u { color: #9cf; margin: 4px 0 1px; }
+  #chatlog .a { color: #e7f3ea; white-space: pre-wrap; }
+  #chatlog .mcp { color: #9bb39b; font-size: 11px; white-space: pre-wrap;
+                  border-left: 2px solid #3a3a3a; padding-left: 6px; margin: 2px 0 6px; }
+  #chatrow { display: flex; gap: 6px; margin-top: 6px; }
+  #chatInput { flex: 1; min-width: 0; padding: 5px; }
+  #chatSend { padding: 5px 10px; border: none; border-radius: 4px;
+              background: #2d6cdf; color: #fff; cursor: pointer; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -53,6 +63,12 @@
   <div class="panel-title" id="infoTitle">Selected node (JSON)</div>
   <pre id="info">Click a node (object / room / scene) to see its subtree.</pre>
   <button id="saveJson">Save JSON ⬇</button>
+  <div class="panel-title">Ask (MCP + LLM)</div>
+  <div id="chatlog"></div>
+  <div id="chatrow">
+    <input id="chatInput" type="text" placeholder="e.g. where is the kitchen?" />
+    <button id="chatSend">Send</button>
+  </div>
 </div>
 
 <script type="module">
@@ -344,6 +360,46 @@ function animate() {
   renderer.render(scene, camera);
 }
 animate();
+
+// --- Chat: ask the MCP+LLM backend (POST /chat); show answer + MCP-call trace.
+const chatlog = document.getElementById('chatlog');
+const chatInput = document.getElementById('chatInput');
+const chatSend = document.getElementById('chatSend');
+function chatLine(cls, text) {
+  const d = document.createElement('div');
+  d.className = cls; d.textContent = text;
+  chatlog.appendChild(d); chatlog.scrollTop = chatlog.scrollHeight;
+  return d;
+}
+function clip(s, n) { return s.length > n ? s.slice(0, n) + '…' : s; }
+async function ask() {
+  const q = chatInput.value.trim();
+  if (!q) return;
+  chatInput.value = '';
+  chatLine('u', 'You: ' + q);
+  const pending = chatLine('a', '…');
+  try {
+    const r = await fetch('/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: q }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    pending.textContent = 'LLM (' + d.mode + '): ' + d.answer;
+    if (d.tool_calls && d.tool_calls.length) {
+      const t = d.tool_calls.map(c =>
+        '• ' + c.name + '(' + JSON.stringify(c.arguments) + ') → ' +
+        clip(JSON.stringify(c.result), 300)).join('\n');
+      chatLine('mcp', 'MCP calls:\n' + t);
+    } else {
+      chatLine('mcp', '(no MCP tool called)');
+    }
+  } catch (e) {
+    pending.textContent = '⚠ chat backend unavailable (' + e.message +
+      '). Start it with: conda run -n scenegraph uvicorn mcp_service.app:app --port 8000';
+  }
+}
+chatSend.addEventListener('click', ask);
+chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
 </script>
 </body>
 </html>
