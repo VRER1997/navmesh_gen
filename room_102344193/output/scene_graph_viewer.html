@@ -24,6 +24,9 @@
           background: rgba(0,0,0,.4); color: #bfe6cf; white-space: pre;
           font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px;
           line-height: 1.35; }
+  #saveJson { margin-top: 8px; padding: 7px; border: none; border-radius: 4px;
+              background: #2d6cdf; color: #fff; font-size: 12px; cursor: pointer; }
+  #saveJson:hover { background: #3b7bf0; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -49,6 +52,7 @@
   </div>
   <div class="panel-title" id="infoTitle">Selected node (JSON)</div>
   <pre id="info">Click a node (object / room / scene) to see its subtree.</pre>
+  <button id="saveJson">Save JSON ⬇</button>
 </div>
 
 <script type="module">
@@ -116,6 +120,7 @@ const clipVal = document.getElementById('clipVal');
 const objLabelToggle = document.getElementById('objLabelToggle');
 const langToggle = document.getElementById('langToggle');
 const info = document.getElementById('info');
+const saveJson = document.getElementById('saveJson');
 clipRange.addEventListener('input', () => {
   clipPlane.constant = parseFloat(clipRange.value);
   clipVal.textContent = parseFloat(clipRange.value).toFixed(2);
@@ -285,6 +290,16 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   let selected = null, down = null, bboxHelper = null;
+  // What the Save button writes: defaults to the whole graph until a node is picked.
+  let saveData = g, saveName = 'scene_graph';
+  saveJson.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(saveData, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = saveName + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
   function showBBox(node) {
     if (bboxHelper) { scene.remove(bboxHelper); bboxHelper.geometry.dispose(); bboxHelper = null; }
     if (!node || !node.bbox_3d) return;
@@ -309,7 +324,9 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     if (selected) selected.scale.setScalar(1);
     selected = hit.object; selected.scale.setScalar(1.8);
     const id = hit.object.userData.nodeId;
-    info.textContent = JSON.stringify(subtree(id), null, 2);
+    saveData = subtree(id);
+    saveName = id === 'scene' ? 'scene_graph' : 'scene_graph_' + id;
+    info.textContent = JSON.stringify(saveData, null, 2);
     showBBox(rawNode(id));
   });
 }).catch(err => console.error('scene_graph.json load failed', err));
