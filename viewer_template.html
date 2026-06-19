@@ -24,7 +24,9 @@
 <div class="label" id="legend">Scene graph + furnished room (roof clipped) — drag to orbit</div>
 <div id="clip"><span>roof clip&nbsp;y</span>
   <input id="clipRange" type="range" min="0" max="4" step="0.05" value="2.4" />
-  <span id="clipVal">2.40</span></div>
+  <span id="clipVal">2.40</span>
+  <label style="margin-left:8px; cursor:pointer;">
+    <input id="objLabelToggle" type="checkbox" checked /> obj labels</label></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -67,20 +69,26 @@ function applyClip(root) {
 }
 const clipRange = document.getElementById('clipRange');
 const clipVal = document.getElementById('clipVal');
+const objLabelToggle = document.getElementById('objLabelToggle');
 clipRange.addEventListener('input', () => {
   clipPlane.constant = parseFloat(clipRange.value);
   clipVal.textContent = parseFloat(clipRange.value).toFixed(2);
 });
 
-function textSprite(text) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+// Text label sized to its content (no horizontal squishing). `h` = world height.
+function textSprite(text, h = 0.3) {
+  const pad = 8, font = 28;
+  const meas = document.createElement('canvas').getContext('2d');
+  meas.font = font + 'px sans-serif';
+  const w = Math.ceil(meas.measureText(text).width) + pad * 2;
+  const c = document.createElement('canvas'); c.width = w; c.height = 64;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, 256, 64);
-  ctx.font = '28px sans-serif'; ctx.fillStyle = '#fff';
-  ctx.fillText(text, 8, 42);
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, w, 64);
+  ctx.font = font + 'px sans-serif'; ctx.fillStyle = '#fff';
+  ctx.textBaseline = 'middle'; ctx.fillText(text, pad, 34);
   const tex = new THREE.CanvasTexture(c);
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-  spr.scale.set(1.2, 0.3, 1);
+  spr.scale.set(h * (w / 64), h, 1);
   return spr;
 }
 
@@ -118,6 +126,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
 
   // object nodes at real positions (markers sit at their furniture)
   const objGeo = new THREE.SphereGeometry(0.08, 12, 12);
+  const objLabels = [];
   for (const o of g.nodes.objects) {
     const p = new THREE.Vector3(
       o.translation[0], o.translation[1] + NODE_LIFT, o.translation[2]);
@@ -126,7 +135,14 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
       color: roomColor[o.room] || 0xffffff,
       emissive: roomColor[o.room] || 0xffffff, emissiveIntensity: 0.4 }));
     m.position.copy(p); scene.add(m);
+    const lab = textSprite(o.category, 0.16);
+    lab.position.copy(p).add(new THREE.Vector3(0, 0.16, 0));
+    lab.visible = objLabelToggle.checked;
+    scene.add(lab); objLabels.push(lab);
   }
+  objLabelToggle.addEventListener('change', () => {
+    for (const l of objLabels) l.visible = objLabelToggle.checked;
+  });
   // room nodes float above the room; scene node highest
   const ys = g.nodes.objects.map(o => o.translation[1]);
   const roomY = (ys.length ? Math.max(...ys) : 0) + 1.0 + NODE_LIFT;
@@ -137,7 +153,8 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     const m = new THREE.Mesh(roomGeo, new THREE.MeshStandardMaterial({
       color: roomColor[r.id], emissive: roomColor[r.id], emissiveIntensity: 0.5 }));
     m.position.copy(p); scene.add(m);
-    const lab = textSprite(r.type); lab.position.copy(p).add(new THREE.Vector3(0, 0.4, 0));
+    const lab = textSprite(r.type, 0.34);
+    lab.position.copy(p).add(new THREE.Vector3(0, 0.4, 0));
     scene.add(lab);
   }
   const sc = g.nodes.scene.bbox;
