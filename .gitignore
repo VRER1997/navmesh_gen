@@ -7,3 +7,6 @@ __pycache__/
 *.egg-info/
 
 
+
+# HSSD metadata cache (auto-downloaded by build_scene_graph.py)
+room_102344193/hssd-hab/semantics/objects.csv

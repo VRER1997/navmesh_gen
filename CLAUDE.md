@@ -26,6 +26,16 @@ conda run -n habitat python navmesh_path_planning.py --voronoi
 
 # Download scene assets
 conda run -n habitat python download.py --out ./room_102344193
+
+# Build the HOV-SG-style scene graph (Scene -> Room -> Object)
+conda run -n habitat python build_scene_graph.py
+
+# Run the scene-graph unit tests (assert runner, no pytest needed)
+conda run -n habitat python tests/test_scene_graph_lib.py
+
+# View the interactive 3D scene graph (serve over HTTP, then open in browser)
+python -m http.server 8000
+# http://localhost:8000/room_102344193/output/scene_graph_viewer.html
 ```
 
 ## Architecture
@@ -37,6 +47,33 @@ download.py          → fetches HSSD-Hab assets (GLB stages, objects, configs)
 build.sh / build_habitat_navmesh_best.py → generates .navmesh via Recast
 navmesh_path_planning.py → loads navmesh, plans path, renders PNG
 ```
+
+### Scene graph: build_scene_graph.py / scene_graph_lib.py
+
+GT-driven, HOV-SG-style hierarchical scene graph (**Scene → Room → Object**, no
+floor or navigation layer) built directly from the ground-truth scene data — no
+perception/CLIP.
+
+- **`scene_graph_lib.py`** (pure logic, no `habitat_sim`): loads the 95 object
+  instances from `scene_instance.json`, resolves each `template_name` →
+  `semantic_id` (object configs) → category name (semantic lexicon). The 23
+  `null`-category objects are recovered best-effort from the HSSD `objects.csv`
+  metadata (auto-downloaded to `hssd-hab/semantics/`; cleaned to a single label
+  from `main_category` / `wnsynsetkey` / first tag). Objects are assigned to
+  manual axis-aligned room boxes (`ROOMS`), each room's type inferred by weighted
+  marker voting (`ROOM_MARKERS` / `MARKER_WEIGHT` / `PRIORITY` tie-break).
+  Per-object world-space AABBs are computed best-effort via `trimesh`
+  (`aabb: null` if trimesh is absent). `build_graph()` emits the nested
+  Scene→Room→Object node/edge structure.
+- **`build_scene_graph.py`** (CLI): orchestrates the above, writes
+  `room_102344193/output/scene_graph.json`, copies the viewer to
+  `scene_graph_viewer.html`, and prints a stats report.
+- **`viewer_template.html`**: self-contained Three.js (r160) viewer. One canvas
+  split into two stacked scissor viewports sharing a single camera +
+  `OrbitControls` — top renders graph nodes/edges/room-labels at real positions,
+  bottom renders the stage shell GLB; dragging anywhere orbits both in lockstep.
+  Must be served over HTTP (it `fetch`es the JSON and loads the GLB).
+- **`tests/test_scene_graph_lib.py`**: dependency-free assert runner (no pytest).
 
 ### navmesh_path_planning.py (core script)
 
