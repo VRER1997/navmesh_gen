@@ -97,38 +97,87 @@ perception/CLIP.
 - **`build_scene_graph.py`** (CLI): orchestrates the above, writes
   `room_102344193/output/scene_graph.json`, copies the viewer to
   `scene_graph_viewer.html`, and prints a stats report.
-- **`viewer_template.html`**: self-contained Three.js (r160) viewer. One canvas
-  split into two stacked scissor viewports sharing a single camera +
-  `OrbitControls` — top renders graph nodes/edges/room-labels at real positions,
-  bottom renders the **fully furnished scene** (stage shell + all 95 object GLBs
-  placed at their instance poses, loaded from each node's `render_asset` path).
-  A world-space horizontal clipping plane removes the roof so you can see inside;
-  an on-screen slider adjusts the cut height live (auto-calibrated to the stage
-  ceiling on load). Dragging anywhere orbits both panels in lockstep. Must be
-  served over HTTP (it `fetch`es the JSON and loads the GLBs).
+- **`viewer_template.html`**: self-contained Three.js (r160) viewer. A single
+  full-screen 3D scene renders the **roof-clipped furnished room** (stage shell +
+  95 object GLBs at their instance poses) together with the graph nodes —
+  object markers float 0.5m above their furniture (`NODE_LIFT = 0.5`), room
+  and scene nodes float higher, hierarchy edges drawn `depthTest:false` so the
+  tree reads through furniture. Roof clipping plane + slider. One
+  `OrbitControls` drives the single camera. Right docked panel: Controls (clip
+  y slider, object labels toggle, Chinese labels toggle), Selected node JSON
+  viewer, Save JSON button, chat panel (SSE-streamed thinking + MCP-call
+  timeline + final answer). Assets served over HTTP (fetches JSON and GLBs).
+  ~75/95 objects use KTX2/Basis textures; a `KTX2Loader` with the unpack
+  basis transcoder is registered so all meshes load.
 - **`tests/test_scene_graph_lib.py`**: dependency-free assert runner (no pytest).
 
 ### mcp_service/ (MCP server + LLM chat, habitat-free, py3.11)
 
-- **`scene_graph_query.py`**: pure query layer over `scene_graph.json` —
-  `list_rooms`, `get_room_location`, `get_object_location`, `find_objects`
-  (match rooms by id/type, objects by id/category). Single source of truth.
-- **`server.py`**: real MCP server (`mcp` SDK / FastMCP, stdio) exposing those 4
-  as tools. Each returns a single **dict envelope** (`{"rooms":...}` /
-  `{"room":...}` / `{"objects":...}`) because FastMCP emits one content block per
-  list element, which makes bare lists ambiguous on the client.
-- **`agent.py`**: minimal agent. `run_agent(prompt, tools_openai, call_tool)`.
-  OpenAI-protocol tool-calling when `SG_OPENAI_{BASE_URL,API_KEY,MODEL}` are set;
-  otherwise a rule-based fallback that still invokes the real MCP tools. Returns
-  `{answer, tool_calls:[{name,arguments,result}], mode}`. A future langgraph
-  agent can replace this while reusing `server.py` unchanged.
-- **`app.py`**: FastAPI — lifespan opens one MCP stdio client session; serves the
-  viewer (root = `room_102344193/`), `POST /chat` (full JSON result) and
-  `POST /chat/stream` (SSE: ordered `start`/`think_delta`/`tool`/`answer_delta`/
-  `done` events). Same-origin, no CORS. The viewer chat uses the streaming
-  endpoint and renders thinking, MCP calls, and the answer live.
-- The viewer's right-panel chat box posts to `/chat` and shows the answer plus
-  the MCP-call trace (tool name/args/result + agent mode).
+Runs in a **dedicated `scenegraph` conda env (python 3.11)** — the habitat env
+is 3.9 but the `mcp` SDK needs ≥3.10. The service only reads `scene_graph.json`
+(no habitat). Quick start: `./run_chat.sh --setup` then `./run_chat.sh`.
+LLM config in `mcp_service/.env` (gitignored); see `.env.example`.
+
+| File | Role |
+|------|------|
+| `scene_graph_query.py` | Pure query layer over `scene_graph.json` — `list_rooms`, `get_room_location`, `get_object_location`, `find_objects`. Match by id/type/category (case-insensitive, exact then substring). Zero third-party deps. |
+| `server.py` | Real MCP server (`mcp` SDK / FastMCP, stdio). 4 tools, each returns a **dict envelope** (`{"rooms":[...]}` / `{"room":{...}}` / `{"objects":[...]}`) because FastMCP emits one content block per list element — bare lists are ambiguous on the client side. |
+| `agent.py` | `stream_agent` (async generator) + `run_agent` (non-streaming wrapper). Real LLM via OpenAI-protocol when `SG_OPENAI_*` env vars are set, else rule-based fallback (still calls real MCP tools). Returns ordered `events` timeline + `answer` + `tool_calls` + `mode`. |
+| `app.py` | FastAPI: lifespan opens one MCP stdio client session; auto-loads `.env` via `python-dotenv`. Two endpoints: `POST /chat` (JSON) and `POST /chat/stream` (SSE). Serves the viewer statically from `room_102344193/`. Same-origin, no CORS. |
+| `labels_zh.py` | EN→ZH map for all room types + object categories. Shared by the viewer and the chat backend. |
+| `requirements.txt` | `mcp`, `fastapi`, `uvicorn[standard]`, `openai`, `python-dotenv` |
+| `.env` (gitignored) | `SG_OPENAI_BASE_URL` / `SG_OPENAI_API_KEY` / `SG_OPENAI_MODEL` for the real LLM. Optional: `SG_OPENAI_MODEL_NOTHINK` for when thinking is toggled off. |
+
+**Agent behavior:**
+- `is_configured()` → **openai mode**: streaming OpenAI-protocol tool-calling
+  loop (max 6 steps). `stream=True` to the model for token-by-token output.
+  System prompt: "你负责回答关于一个三维室内场景图的问题。请使用提供的工具来查询房间、物体及其位置，优先调用工具而不要凭空猜测。回答简洁，并用中文回答。"
+- Not configured → **fallback mode**: keyword router (matches English category
+  names, Chinese labels, and list-room hints) that still invokes the real MCP
+  tools. Answers in Chinese by default.
+
+**SSE event types** (from `/chat/stream`, consumed by the viewer chat):
+| Event | When | Payload |
+|-------|------|---------|
+| `start` | immediately | `{mode}` |
+| `think_delta` | per reasoning token (hidden when `think=false`) | `{text}` |
+| `tool` | after each tool call completes | `{name, arguments, result}` |
+| `answer_delta` | per final-answer token | `{text}` |
+| `answer_discard` | preamble text dropped (step ended with tool calls, not the final answer) | `{}` |
+| `error` | backend exception surfaced to stream | `{message}` |
+| `done` | stream completed | `{}` |
+
+**Request params** (both `/chat` and `/chat/stream`):
+```
+{"prompt": "...", "lang": "zh" | "en", "think": true | false}
+```
+`lang` defaults to `"zh"`; `think` defaults to `true`. When `think=false` the
+backend also switches to `SG_OPENAI_MODEL_NOTHINK` (if set in `.env`).
+
+**MCP tool list:**
+| Tool | Args | Returns |
+|------|------|---------|
+| `list_rooms` | (none) | `{"rooms": [{id, type}, ...]}` |
+| `get_room_location` | `room: str` | `{"room": {id, type, centroid, bbox_3d}}` or `{"error"}` |
+| `get_object_location` | `query: str` | `{"objects": [{id, category, translation, bbox_3d, room}]}` |
+| `find_objects` | `category: str` | `{"objects": [...]}` |
+
+**Viewer chat panel** (right docked panel, from top to bottom):
+- Controls: roof clip y slider, Object labels checkbox, 中文标签 checkbox
+- Selected node JSON (click a marker; 450px height, scrollable)
+- Save JSON (download button)
+- Chat log (`flex:1`, grows to fill; shows thinking blocks + MCP-call lines +
+  final answer live via SSE)
+- Think toggle (💭/🚫) + text input + Send button (pinned at panel bottom)
+
+**Common issues:**
+- Port 8000 may stay bound by a previous uvicorn; `./run_chat.sh` auto-kills it.
+- If the chat just shows a generic help text, the fallback is running — set up
+  `.env` for the real LLM.
+- If furniture doesn't appear: ~75 objects use KTX2/Basis textures and need the
+  KTX2Loader + basis transcoder (CDN: `unpkg.com/three@0.160.0/examples/jsm/libs/basis/`).
+- If claude.ai's `mcp` module is too old for `server.py`, install from PyPI:
+  `pip install mcp`.
 
 ### navmesh_path_planning.py (core script)
 
@@ -167,9 +216,11 @@ room_102344193/
 │   ├── scenes/        # Scene instance JSON
 │   └── hssd-hab.scene_dataset_config.json
 └── output/
-    ├── 102344193.best.navmesh      # Generated navmesh
-    ├── 102344193.best.report.json  # Build quality report
-    └── 102344193.best.topdown_*.png
+    ├── 102344193.best.navmesh          # Generated navmesh
+    ├── 102344193.best.report.json      # Build quality report
+    ├── 102344193.best.topdown_*.png    # Navmesh preview
+    ├── scene_graph.json                # Scene-graph output (95 objects, 7 rooms)
+    └── scene_graph_viewer.html         # Interactive 3D viewer (built from viewer_template.html)
 ```
 
 ## Key constants in navmesh_path_planning.py
@@ -181,3 +232,29 @@ room_102344193/
 | `NAVMESH_PATH` | `room_102344193/output/102344193.best.navmesh` | Default navmesh |
 
 GVD parameters: Laplacian threshold `-0.10`, EDT minimum `1.5` (pixels), dilation `iterations=2`.
+
+## Key constants in scene_graph_lib.py
+
+**Room boxes** (axis-aligned in habitat world coords, y-up):
+
+| Room ID | Type (inferred) | x range | z range |
+|---------|-----------------|---------|---------|
+| room_0 | living_room | [-4.7, -1.4] | [-9.7, -5.8] |
+| room_1 | game_room | [-9.7, -5.9] | [-9.0, -6.7] |
+| room_2 | nursery | [-9.8, -6.7] | [-5.4, -0.8] |
+| room_3 | kitchen | [-4.7, -1.3] | [-3.8, -0.8] |
+| room_4 | bathroom | [-0.1, 5.2] | [-9.7, -6.4] |
+| room_5 | bathroom | [1.0, 3.6] | [-5.9, -3.7] |
+| room_6 | bedroom | [-0.2, 5.2] | [-3.6, -0.5] |
+
+Objects not inside any box → `unassigned`. If a point falls in multiple boxes,
+the smallest-area box wins.
+
+**Room labeling:** weighted marker voting (`ROOM_MARKERS`→diagnostic categories;
+`MARKER_WEIGHT` per category; `PRIORITY` tie-break order). The 7 declared rooms
+are inferred as: `living_room / game_room / nursery / kitchen / bathroom /
+bathroom / bedroom`.
+
+**Viewer NODE_LIFT:** `0.5` (meters) — object markers, room nodes, scene root
+and their edges are uniformly raised by this amount so the graph clears the
+furniture geometry.
