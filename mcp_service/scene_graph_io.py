@@ -24,7 +24,7 @@ def save_scene_graph(data, path):
     fd, tmp = tempfile.mkstemp(dir=d, suffix=".tmp")
     try:
         with os.fdopen(fd, "w") as f:
-            json.dump(data, f, ensure_ascii=False, indent=1)
+            json.dump(data, f, ensure_ascii=False, indent=2)
         os.chmod(tmp, 0o644)
         os.replace(tmp, target)
     except BaseException:
