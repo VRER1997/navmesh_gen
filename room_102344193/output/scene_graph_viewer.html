@@ -476,7 +476,11 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   let handleGroup = null, handles = [];
   let dragHandle = null, dragRoom = null, draggingHandle = false;
   const HANDLE_GEO = new THREE.BoxGeometry(0.16, 0.16, 0.16);
-  const HANDLE_MAT = new THREE.MeshBasicMaterial({ color: 0xff3366, depthTest: false });
+  // depthTest:false alone only skips the test on an opaque object that still
+  // writes depth, so furniture can occlude it depending on draw order. The full
+  // "always on top" recipe: transparent pass + no depth write + high renderOrder.
+  const HANDLE_MAT = new THREE.MeshBasicMaterial({ color: 0xff3366,
+    depthTest: false, depthWrite: false, transparent: true });
 
   function ndcFrom(e) {
     return new THREE.Vector2(
@@ -505,6 +509,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     handleGroup = new THREE.Group();
     for (const [axis, sign] of [[0,-1],[0,1],[1,-1],[1,1],[2,-1],[2,1]]) {
       const h = new THREE.Mesh(HANDLE_GEO, HANDLE_MAT);
+      h.renderOrder = 999;               // draw last, so it paints over furniture
       h.userData = { axis, sign };
       handles.push(h); handleGroup.add(h);
     }
