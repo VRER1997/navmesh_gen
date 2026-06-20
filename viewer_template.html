@@ -462,6 +462,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   let handleGroup = null, handles = [];
   let dragHandle = null, dragRoom = null, draggingHandle = false;
   const HANDLE_GEO = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+  const HANDLE_MAT = new THREE.MeshBasicMaterial({ color: 0xff3366, depthTest: false });
 
   function ndcFrom(e) {
     return new THREE.Vector2(
@@ -486,11 +487,10 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   }
   function showHandles(roomNode) {
     clearHandles();
-    if (!editOn || !roomNode || !roomNode.bbox_3d) return;
+    if (!editOn || !roomNode || !roomNode.bbox_3d || roomNode.id === 'unassigned') return;
     handleGroup = new THREE.Group();
     for (const [axis, sign] of [[0,-1],[0,1],[1,-1],[1,1],[2,-1],[2,1]]) {
-      const h = new THREE.Mesh(HANDLE_GEO, new THREE.MeshBasicMaterial({
-        color: 0xff3366, depthTest: false }));
+      const h = new THREE.Mesh(HANDLE_GEO, HANDLE_MAT);
       h.userData = { axis, sign };
       handles.push(h); handleGroup.add(h);
     }
