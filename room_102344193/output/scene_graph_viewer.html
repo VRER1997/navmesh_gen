@@ -348,6 +348,23 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     g.edges.push([targetId, objId]);
     obj.room = targetId;
     recolorObj(objId);
+    recomputeUnassignedBBox();
+  }
+  // The 'unassigned' group is a catch-all with no manual box, so keep its bbox_3d
+  // as the union of its objects' AABBs (null when empty). Real rooms are sized by
+  // hand via the drag handles and are intentionally left alone here.
+  function recomputeUnassignedBBox() {
+    const ua = roomById['unassigned'];
+    if (!ua) return;
+    if (!ua.object_ids.length) { ua.bbox_3d = null; return; }
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (const id of ua.object_ids) {
+      const o = objById[id]; if (!o) continue;
+      const lo = o.bbox_3d ? o.bbox_3d.min : o.translation;
+      const hi = o.bbox_3d ? o.bbox_3d.max : o.translation;
+      for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], lo[k]); mx[k] = Math.max(mx[k], hi[k]); }
+    }
+    ua.bbox_3d = { min: mn, max: mx };
   }
   // Remove a node's marker + label from the scene (NOT shared geometry).
   function removeMarker(id) {
@@ -369,6 +386,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     saveData = subtree(id);
     saveName = id === 'scene' ? 'scene_graph' : 'scene_graph_' + id;
     info.textContent = JSON.stringify(saveData, null, 2);
+    showBBox(rawNode(id));               // keep the outlined box in sync after edits
   }
   function addRel(roomId, objId) {
     if (!roomById[roomId]) return status('未知房间: ' + roomId, true);
@@ -447,6 +465,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   document.getElementById('edDelRoom').addEventListener('click',
     () => delRoom(edRoom.value.trim()));
   document.getElementById('recalcRooms').addEventListener('click', recomputeRooms);
+  recomputeUnassignedBBox();   // align unassigned's bbox with its contents on load
 
   controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
   controls.update();
