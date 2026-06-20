@@ -31,6 +31,21 @@
   #saveJson { margin-top: 8px; padding: 7px; border: none; border-radius: 4px;
               background: #2d6cdf; color: #fff; font-size: 12px; cursor: pointer; }
   #saveJson:hover { background: #3b7bf0; }
+  #editArea { margin: 4px 0 6px; padding: 8px; border-radius: 4px;
+              background: rgba(0,0,0,.25); }
+  #editArea .row.ctrl span { width: 34px; color: #9aa; }
+  #editArea input[type=text] { flex: 1; min-width: 0; padding: 4px; }
+  #editArea .edbtns { display: flex; gap: 6px; margin: 6px 0; }
+  #editArea .edbtns button, #saveServer { padding: 6px 8px; border: none;
+              border-radius: 4px; background: #2d6cdf; color: #fff;
+              font-size: 12px; cursor: pointer; }
+  #editArea .edbtns button:hover, #saveServer:hover { background: #3b7bf0; }
+  #edDelRoom { background: #b23b3b !important; }
+  #edDelRoom:hover { background: #c84a4a !important; }
+  #saveServer { width: 100%; margin-top: 4px; }
+  #edStatus { font-size: 11px; color: #9bb39b; min-height: 14px; margin-top: 4px;
+              white-space: pre-wrap; }
+  #edStatus.err { color: #e88; }
   #chatlog { margin-top: 6px; flex: 1 1 auto; min-height: 160px; overflow: auto; padding: 6px;
              border-radius: 4px; background: rgba(0,0,0,.3); font-size: 12px; }
   #chatlog .u { color: #9cf; margin: 4px 0 1px; }
@@ -74,6 +89,21 @@
   </div>
   <div class="row">
     <label class="check"><input id="langToggle" type="checkbox" /> 中文标签 (Chinese labels)</label>
+  </div>
+  <div class="row">
+    <label class="check"><input id="editToggle" type="checkbox" /> 编辑模式 (Edit)</label>
+  </div>
+  <div id="editArea" style="display:none;">
+    <div class="row ctrl"><span>room</span><input id="edRoom" type="text" placeholder="room_0" /></div>
+    <div class="row ctrl"><span>obj</span><input id="edObj" type="text" placeholder="obj_12" /></div>
+    <div class="edbtns">
+      <button id="edAdd" title="把 obj 加入 room">添加关系</button>
+      <button id="edDel" title="把 obj 从 room 移到 unassigned">删除关系</button>
+      <button id="edDelRoom" title="删除 room，其物体并入 unassigned">删除房间</button>
+    </div>
+    <div id="edStatus"></div>
+    <button id="saveServer">保存到服务器 ⬆</button>
+    <div style="font-size:11px;color:#9aa;margin-top:6px;">选中房间后可拖动其包围盒上的红色手柄改大小。</div>
   </div>
   <div class="panel-title" id="infoTitle">Selected node (JSON)</div>
   <pre id="info">Click a node (object / room / scene) to see its subtree.</pre>
