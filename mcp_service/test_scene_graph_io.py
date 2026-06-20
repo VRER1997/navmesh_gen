@@ -33,6 +33,16 @@ def test_rejects_missing_keys():
         pass
 
 
+def test_rejects_bad_nodes_shape():
+    # nodes present but rooms is not a list -> reject
+    try:
+        validate_scene_graph({"nodes": {"scene": {}, "rooms": "oops",
+                                        "objects": []}, "edges": []})
+        assert False, "expected ValueError"
+    except ValueError:
+        pass
+
+
 def test_bad_body_leaves_existing_file_unchanged():
     d = tempfile.mkdtemp()
     p = os.path.join(d, "sg.json")

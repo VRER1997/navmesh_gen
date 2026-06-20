@@ -14,6 +14,13 @@ def validate_scene_graph(data):
         raise ValueError("'nodes' must be an object")
     if not isinstance(data["edges"], list):
         raise ValueError("'edges' must be a list")
+    nodes = data["nodes"]
+    if not isinstance(nodes.get("scene"), dict):
+        raise ValueError("'nodes.scene' must be an object")
+    if not isinstance(nodes.get("rooms"), list):
+        raise ValueError("'nodes.rooms' must be a list")
+    if not isinstance(nodes.get("objects"), list):
+        raise ValueError("'nodes.objects' must be a list")
 
 
 def save_scene_graph(data, path):

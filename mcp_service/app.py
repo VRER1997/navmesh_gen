@@ -135,6 +135,8 @@ async def put_scene_graph(req: Request):
         save_scene_graph(body, path)
     except ValueError as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    except OSError as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
     return {"ok": True}
 
 
