@@ -583,6 +583,19 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
       h.position.set(p[0], p[1], p[2]);
     }
   }
+  // Move a room's rendered node (marker + label + its edges) to follow the box:
+  // marker sits over the bbox xz-center, keeping its elevated y. Also updates the
+  // node's centroid so the new position persists on save.
+  function updateRoomNodePos(roomNode) {
+    const id = roomNode.id, b = roomNode.bbox_3d, p = pos[id];
+    if (!b || !p) return;
+    const cx = (b.min[0] + b.max[0]) / 2, cz = (b.min[2] + b.max[2]) / 2;
+    roomNode.centroid = [cx, (b.min[1] + b.max[1]) / 2, cz];
+    p.set(cx, p.y, cz);                          // keep the marker's elevated height
+    const m = markerById[id]; if (m) m.position.copy(p);
+    const lab = labelById[id]; if (lab) lab.position.copy(p).add(new THREE.Vector3(0, 0.4, 0));
+    rebuildEdges();
+  }
   function showHandles(roomNode) {
     clearHandles();
     if (!editOn || !roomNode || !roomNode.bbox_3d || roomNode.id === 'unassigned') return;
@@ -656,6 +669,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     else { v = Math.max(v, b.min[axis] + eps); b.max[axis] = v; }
     showBBox(dragRoom);
     positionHandles(dragRoom);
+    updateRoomNodePos(dragRoom);
   });
   window.addEventListener('pointerup', () => {
     if (draggingHandle) {
