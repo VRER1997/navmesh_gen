@@ -455,6 +455,70 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     a.click();
     URL.revokeObjectURL(a.href);
   });
+  // ----- Edit toggle + bbox face handles -----
+  const editToggle = document.getElementById('editToggle');
+  const editArea = document.getElementById('editArea');
+  let editOn = false;
+  let handleGroup = null, handles = [];
+  let dragHandle = null, dragRoom = null, draggingHandle = false;
+  const HANDLE_GEO = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+
+  function ndcFrom(e) {
+    return new THREE.Vector2(
+      e.clientX / window.innerWidth * 2 - 1,
+      -(e.clientY / window.innerHeight) * 2 + 1);
+  }
+  function clearHandles() {
+    if (handleGroup) { scene.remove(handleGroup); handleGroup = null; }
+    handles = [];
+  }
+  function positionHandles(roomNode) {
+    const b = roomNode.bbox_3d;
+    const c = [(b.min[0] + b.max[0]) / 2,
+               (b.min[1] + b.max[1]) / 2,
+               (b.min[2] + b.max[2]) / 2];
+    for (const h of handles) {
+      const { axis, sign } = h.userData;
+      const p = c.slice();
+      p[axis] = sign < 0 ? b.min[axis] : b.max[axis];
+      h.position.set(p[0], p[1], p[2]);
+    }
+  }
+  function showHandles(roomNode) {
+    clearHandles();
+    if (!editOn || !roomNode || !roomNode.bbox_3d) return;
+    handleGroup = new THREE.Group();
+    for (const [axis, sign] of [[0,-1],[0,1],[1,-1],[1,1],[2,-1],[2,1]]) {
+      const h = new THREE.Mesh(HANDLE_GEO, new THREE.MeshBasicMaterial({
+        color: 0xff3366, depthTest: false }));
+      h.userData = { axis, sign };
+      handles.push(h); handleGroup.add(h);
+    }
+    scene.add(handleGroup);
+    positionHandles(roomNode);
+  }
+
+  editToggle.addEventListener('change', () => {
+    editOn = editToggle.checked;
+    editArea.style.display = editOn ? 'block' : 'none';
+    if (!editOn) { clearHandles(); }
+    else if (selected && roomById[selected.userData.nodeId]) {
+      showHandles(roomById[selected.userData.nodeId]);
+    }
+  });
+  document.getElementById('saveServer').addEventListener('click', async () => {
+    status('保存中…', false);
+    try {
+      const r = await fetch('/scene_graph', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(g) });
+      const j = await r.json();
+      if (r.ok && j.ok) status('已保存到服务器 ✓', false);
+      else status('保存失败: ' + (j.error || ('HTTP ' + r.status)), true);
+    } catch (err) {
+      status('保存失败: ' + err.message + '（后端是否在运行？）', true);
+    }
+  });
   function showBBox(node) {
     if (bboxHelper) { scene.remove(bboxHelper); bboxHelper.geometry.dispose(); bboxHelper = null; }
     if (!node || !node.bbox_3d) return;
@@ -465,11 +529,43 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     bboxHelper.material.depthTest = false;       // always visible through furniture
     scene.add(bboxHelper);
   }
-  renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerdown', e => {
+    down = [e.clientX, e.clientY];
+    if (editOn && handles.length) {
+      raycaster.setFromCamera(ndcFrom(e), camera);
+      const hh = raycaster.intersectObjects(handles, false)[0];
+      if (hh) {
+        dragHandle = hh.object;
+        dragRoom = rawNode(selected.userData.nodeId);
+        draggingHandle = true;
+        controls.enabled = false;
+        e.preventDefault();
+      }
+    }
+  });
+  window.addEventListener('pointermove', e => {
+    if (!draggingHandle || !dragHandle) return;
+    raycaster.setFromCamera(ndcFrom(e), camera);
+    const { axis, sign } = dragHandle.userData;
+    const n = camera.getWorldDirection(new THREE.Vector3()).negate();
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, dragHandle.position);
+    const hit = new THREE.Vector3();
+    if (!raycaster.ray.intersectPlane(plane, hit)) return;
+    const b = dragRoom.bbox_3d, eps = 0.05;
+    let v = hit.getComponent(axis);
+    if (sign < 0) { v = Math.min(v, b.max[axis] - eps); b.min[axis] = v; }
+    else { v = Math.max(v, b.min[axis] + eps); b.max[axis] = v; }
+    showBBox(dragRoom);
+    positionHandles(dragRoom);
+  });
+  window.addEventListener('pointerup', () => {
+    if (draggingHandle) { draggingHandle = false; dragHandle = null; controls.enabled = true; }
+  });
   renderer.domElement.addEventListener('pointerup', e => {
     if (!down) return;
     const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
     down = null;
+    if (dragHandle) return;                      // a handle drag just ended
     if (moved > 5) return;                       // was an orbit drag, not a click
     ndc.set(e.clientX / window.innerWidth * 2 - 1,
             -(e.clientY / window.innerHeight) * 2 + 1);
@@ -483,6 +579,10 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     saveName = id === 'scene' ? 'scene_graph' : 'scene_graph_' + id;
     info.textContent = JSON.stringify(saveData, null, 2);
     showBBox(rawNode(id));
+    if (editOn) {
+      if (roomById[id]) { edRoom.value = id; showHandles(roomById[id]); }
+      else { clearHandles(); if (objById[id]) edObj.value = id; }
+    }
   });
 }).catch(err => console.error('scene_graph.json load failed', err));
 
