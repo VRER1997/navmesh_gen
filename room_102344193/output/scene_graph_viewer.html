@@ -356,12 +356,22 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     if (l) { scene.remove(l); delete labelById[id]; }
     delete pos[id];
   }
+  // Re-sync the JSON panel + Save-JSON payload for the still-selected node.
+  function refreshSelectedInfo() {
+    if (!selected) return;
+    const id = selected.userData.nodeId;
+    if (!rawNode(id)) return;            // selected node was deleted
+    saveData = subtree(id);
+    saveName = id === 'scene' ? 'scene_graph' : 'scene_graph_' + id;
+    info.textContent = JSON.stringify(saveData, null, 2);
+  }
   function addRel(roomId, objId) {
     if (!roomById[roomId]) return status('未知房间: ' + roomId, true);
     if (!objById[objId]) return status('未知物体: ' + objId, true);
     if (objById[objId].room === roomId) return status(objId + ' 已在 ' + roomId, false);
     moveObject(objId, roomId);
     rebuildEdges();
+    refreshSelectedInfo();
     status('已将 ' + objId + ' 加入 ' + roomId, false);
   }
   function delRel(roomId, objId) {
@@ -369,14 +379,17 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     if (!objById[objId]) return status('未知物体: ' + objId, true);
     if (objById[objId].room !== roomId) return status(objId + ' 不在 ' + roomId, true);
     if (roomId === 'unassigned') return status(objId + ' 已是 unassigned', false);
+    if (!roomById['unassigned']) return status('缺少 unassigned 分组，无法操作', true);
     moveObject(objId, 'unassigned');
     rebuildEdges();
+    refreshSelectedInfo();
     status('已解除 ' + objId + ' 与 ' + roomId + ' 的关系（移入 unassigned）', false);
   }
   function delRoom(roomId) {
     if (roomId === 'scene' || roomId === 'unassigned')
       return status('不能删除 ' + roomId, true);
     if (!roomById[roomId]) return status('未知房间: ' + roomId, true);
+    if (!roomById['unassigned']) return status('缺少 unassigned 分组，无法删除房间', true);
     for (const oid of roomById[roomId].object_ids.slice()) moveObject(oid, 'unassigned');
     g.edges = g.edges.filter(e => e[0] !== roomId && e[1] !== roomId);
     g.nodes.rooms = g.nodes.rooms.filter(r => r.id !== roomId);
@@ -388,6 +401,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
       selected = null; clearHandles(); showBBox(null);
     }
     rebuildEdges();
+    refreshSelectedInfo();
     status('已删除房间 ' + roomId + '，其物体并入 unassigned', false);
   }
   document.getElementById('edAdd').addEventListener('click',
@@ -559,7 +573,10 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     positionHandles(dragRoom);
   });
   window.addEventListener('pointerup', () => {
-    if (draggingHandle) { draggingHandle = false; dragHandle = null; controls.enabled = true; }
+    if (draggingHandle) {
+      draggingHandle = false; dragHandle = null; controls.enabled = true;
+      refreshSelectedInfo();
+    }
   });
   renderer.domElement.addEventListener('pointerup', e => {
     if (!down) return;
