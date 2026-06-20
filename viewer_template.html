@@ -103,10 +103,14 @@
   <div id="editArea" style="display:none;">
     <div class="row ctrl"><span>room</span><input id="edRoom" type="text" placeholder="room_0" /></div>
     <div class="row ctrl"><span>obj</span><input id="edObj" type="text" placeholder="obj_12" /></div>
+    <div class="row ctrl"><span>名称</span><input id="edName" type="text" placeholder="房间新名称（重命名 room）" /></div>
     <div class="edbtns">
       <button id="edAdd" title="把 obj 加入 room">添加关系</button>
       <button id="edDel" title="把 obj 从 room 移到 unassigned">删除关系</button>
       <button id="edDelRoom" title="删除 room，其物体并入 unassigned">删除房间</button>
+    </div>
+    <div class="edbtns">
+      <button id="edRename" title="把 room 的名称改为上面的『名称』">重命名房间</button>
     </div>
     <div id="edStatus"></div>
     <button id="recalcRooms" title="按各房间当前 bbox 大小，重新判定物体归属">按大小重算归属 ⟳</button>
@@ -488,20 +492,51 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   document.getElementById('edDelRoom').addEventListener('click',
     () => delRoom(edRoom.value.trim()));
   document.getElementById('recalcRooms').addEventListener('click', recomputeRooms);
+  // Rename a room: change its display name (node label) and the node's `type`
+  // field so it persists on save. Keeps the label's translation key in sync so a
+  // later language toggle leaves the custom name as-is.
+  const edName = document.getElementById('edName');
+  function renameRoom(roomId, name) {
+    if (!roomById[roomId]) return status('未知房间: ' + roomId, true);
+    if (roomId === 'scene') return status('不能重命名 scene', true);
+    name = (name || '').trim();
+    if (!name) return status('请输入新名称', true);
+    roomById[roomId].type = name;
+    const lab = labelById[roomId];
+    if (lab) { lab.userData.en = name; setSpriteText(lab, name); }
+    refreshSelectedInfo();
+    status('已将 ' + roomId + ' 重命名为 ' + name, false);
+  }
+  document.getElementById('edRename').addEventListener('click',
+    () => renameRoom(edRoom.value.trim(), edName.value));
   recomputeUnassignedBBox();   // align unassigned's bbox with its contents on load
 
   controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
   controls.update();
 
-  // Language toggle: re-render every label in EN or ZH.
+  // Language toggle: re-render every label AND rewrite the scene-graph content
+  // (room.type / object.category) to the chosen language. LABELS_REV maps ZH->EN
+  // so toggling back restores English; custom (renamed) names have no mapping and
+  // are left verbatim in both languages.
   const allLabels = objLabels.concat(roomLabels);
+  const LABELS_REV = {};
+  for (const [en, zh] of Object.entries(LABELS)) LABELS_REV[zh] = en;
   function applyLang() {
     for (const s of allLabels) {
       const txt = langToggle.checked ? (LABELS[s.userData.en] || s.userData.en) : s.userData.en;
       setSpriteText(s, txt);
     }
   }
-  langToggle.addEventListener('change', applyLang);
+  function applyLangData(toZh) {
+    const map = toZh ? LABELS : LABELS_REV;
+    for (const r of g.nodes.rooms) if (map[r.type]) r.type = map[r.type];
+    for (const o of g.nodes.objects) if (map[o.category]) o.category = map[o.category];
+  }
+  langToggle.addEventListener('change', () => {
+    applyLangData(langToggle.checked);
+    applyLang();
+    refreshSelectedInfo();
+  });
   applyLang();
 
   // furnished room: load every object GLB at its instance pose (clipped)
@@ -696,7 +731,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     info.textContent = JSON.stringify(saveData, null, 2);
     showBBox(rawNode(id));
     if (editOn) {
-      if (roomById[id]) { edRoom.value = id; showHandles(roomById[id]); }
+      if (roomById[id]) { edRoom.value = id; edName.value = roomById[id].type; showHandles(roomById[id]); }
       else { clearHandles(); if (objById[id]) edObj.value = id; }
     }
   });
