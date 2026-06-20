@@ -6,9 +6,27 @@ and accepts either an id or a human name (room type / object category).
 import json
 import os
 
+from mcp_service.labels_zh import LABELS_ZH
+
 DEFAULT_GRAPH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "room_102344193", "output", "scene_graph.json")
+
+# en<->zh bridge so a query in either language matches data in either language.
+# The LLM often passes English args (its tool examples are English) even for a
+# Chinese question, while saved data may be Chinese after the 中文标签 toggle.
+_ZH_TO_EN = {zh.lower(): en.lower() for en, zh in LABELS_ZH.items()}
+
+
+def _expand(term):
+    """Case-folded forms of a term: itself plus its en->zh and zh->en translation."""
+    q = str(term).strip().lower()
+    forms = {q}
+    if q in LABELS_ZH:
+        forms.add(LABELS_ZH[q].lower())
+    if q in _ZH_TO_EN:
+        forms.add(_ZH_TO_EN[q])
+    return {f for f in forms if f}
 
 
 class SceneGraph:
@@ -37,11 +55,13 @@ class SceneGraph:
         q = str(query).strip().lower()
         if q in self._room_by_id:
             return self._room_by_id[q]
-        for r in self.rooms:                       # exact type
-            if r["type"].lower() == q:
+        forms = _expand(query)
+        for r in self.rooms:                       # exact type (any language form)
+            if r["type"].lower() in forms:
                 return r
         for r in self.rooms:                       # substring of type
-            if q and q in r["type"].lower():
+            rt = r["type"].lower()
+            if any(f in rt for f in forms):
                 return r
         return None
 
@@ -66,12 +86,13 @@ class SceneGraph:
         return self.find_objects(q)
 
     def find_objects(self, category):
-        """All objects whose category equals or contains `category`, with positions."""
-        q = str(category).strip().lower()
-        exact = [self._obj_view(o) for o in self.objects if o["category"].lower() == q]
+        """All objects whose category equals or contains `category` (en or zh)."""
+        forms = _expand(category)
+        exact = [self._obj_view(o) for o in self.objects if o["category"].lower() in forms]
         if exact:
             return exact
-        return [self._obj_view(o) for o in self.objects if q and q in o["category"].lower()]
+        return [self._obj_view(o) for o in self.objects
+                if any(f in o["category"].lower() for f in forms)]
 
 
 # --- live reload -----------------------------------------------------------

@@ -86,6 +86,39 @@ def test_labels_zh_covers_vocab():
     assert not missing, f"missing ZH labels: {missing}"
 
 
+@test
+def test_bilingual_matching_both_directions():
+    # The LLM may pass English args even when the data (and question) is Chinese,
+    # and vice-versa. Matching must bridge en<->zh so queries hit either way.
+    base = {"nodes": {"scene": {"id": "scene", "rooms": ["room_0"]},
+                      "rooms": [{"id": "room_0", "type": "kitchen", "centroid": [0, 0, 0],
+                                 "bbox_3d": {"min": [0, 0, 0], "max": [1, 1, 1]},
+                                 "object_ids": ["o1"]}],
+                      "objects": [{"id": "o1", "category": "plant", "translation": [0, 0, 0],
+                                   "bbox_3d": {"min": [0, 0, 0], "max": [1, 1, 1]},
+                                   "room": "room_0"}]},
+            "edges": [["scene", "room_0"], ["room_0", "o1"]]}
+    d = tempfile.mkdtemp()
+    pen = os.path.join(d, "en.json")
+    with open(pen, "w") as f:
+        json.dump(base, f)
+    sg_en = SceneGraph(pen)
+    assert sg_en.find_objects("植物"), "zh category query must match en data"
+    assert sg_en.get_room_location("厨房"), "zh room query must match en data"
+    assert sg_en.find_objects("plant") and sg_en.get_room_location("kitchen")
+
+    zh = json.loads(json.dumps(base))
+    zh["nodes"]["rooms"][0]["type"] = "厨房"
+    zh["nodes"]["objects"][0]["category"] = "植物"
+    pzh = os.path.join(d, "zh.json")
+    with open(pzh, "w", encoding="utf-8") as f:
+        json.dump(zh, f, ensure_ascii=False)
+    sg_zh = SceneGraph(pzh)
+    assert sg_zh.find_objects("plant"), "en category query must match zh data"
+    assert sg_zh.get_room_location("kitchen"), "en room query must match zh data"
+    assert sg_zh.find_objects("植物") and sg_zh.get_room_location("厨房")
+
+
 def main():
     for fn in TESTS:
         fn(); print("PASS", fn.__name__)
