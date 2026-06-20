@@ -232,15 +232,16 @@ function labelTexture(text) {
   ctx.textBaseline = 'middle'; ctx.fillText(text, pad, 34);
   return { tex: new THREE.CanvasTexture(c), w };
 }
-// Label sprite keyed by canonical English term (userData.en); `h` = world height.
-function textSprite(en, h = 0.3) {
-  const { tex, w } = labelTexture(en);
+// Label sprite showing `text`; `h` = world height. Text is re-rendered from the
+// live node data via renderLabels(), so the sprite only needs to remember `h`.
+function textSprite(text, h = 0.3) {
+  const { tex, w } = labelTexture(text);
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
   spr.scale.set(h * (w / 64), h, 1);
-  spr.userData = { en, h };
+  spr.userData = { h };
   return spr;
 }
-// Re-render a label sprite's text (used when switching language).
+// Re-render a label sprite's text (used by renderLabels on edit / language switch).
 function setSpriteText(spr, text) {
   const { tex, w } = labelTexture(text);
   spr.material.map.dispose();
@@ -502,8 +503,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     name = (name || '').trim();
     if (!name) return status('请输入新名称', true);
     roomById[roomId].type = name;
-    const lab = labelById[roomId];
-    if (lab) { lab.userData.en = name; setSpriteText(lab, name); }
+    renderLabels();
     refreshSelectedInfo();
     status('已将 ' + roomId + ' 重命名为 ' + name, false);
   }
@@ -518,14 +518,18 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   // (room.type / object.category) to the chosen language. LABELS_REV maps ZH->EN
   // so toggling back restores English; custom (renamed) names have no mapping and
   // are left verbatim in both languages.
-  const allLabels = objLabels.concat(roomLabels);
+  // Labels render straight from the live data (room.type / object.category) — a
+  // single source of truth. The toggle rewrites the data, then labels re-render
+  // from it; rename does the same. LABELS_REV maps ZH->EN so toggling back
+  // restores English; custom (renamed) names have no mapping and stay verbatim.
   const LABELS_REV = {};
   for (const [en, zh] of Object.entries(LABELS)) LABELS_REV[zh] = en;
-  function applyLang() {
-    for (const s of allLabels) {
-      const txt = langToggle.checked ? (LABELS[s.userData.en] || s.userData.en) : s.userData.en;
-      setSpriteText(s, txt);
-    }
+  function labelText(id) {
+    const r = roomById[id]; if (r) return r.type;
+    const o = objById[id]; return o ? o.category : id;
+  }
+  function renderLabels() {
+    for (const id in labelById) setSpriteText(labelById[id], labelText(id));
   }
   function applyLangData(toZh) {
     const map = toZh ? LABELS : LABELS_REV;
@@ -534,10 +538,10 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   }
   langToggle.addEventListener('change', () => {
     applyLangData(langToggle.checked);
-    applyLang();
+    renderLabels();
     refreshSelectedInfo();
   });
-  applyLang();
+  renderLabels();
 
   // furnished room: load every object GLB at its instance pose (clipped)
   for (const o of g.nodes.objects) {
@@ -572,7 +576,6 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     id === 'scene' ? g.nodes.scene : (roomById[id] || objById[id]);
 
   const raycaster = new THREE.Raycaster();
-  const ndc = new THREE.Vector2();
   let selected = null, down = null, bboxHelper = null;
   // What the Save button writes: defaults to the whole graph until a node is picked.
   let saveData = g, saveName = 'scene_graph';
@@ -718,9 +721,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     down = null;
     if (dragHandle) return;                      // a handle drag just ended
     if (moved > 5) return;                       // was an orbit drag, not a click
-    ndc.set(e.clientX / window.innerWidth * 2 - 1,
-            -(e.clientY / window.innerHeight) * 2 + 1);
-    raycaster.setFromCamera(ndc, camera);
+    raycaster.setFromCamera(ndcFrom(e), camera);
     const hit = raycaster.intersectObjects(pickable, false)[0];
     if (!hit) return;
     if (selected) selected.scale.setScalar(1);
