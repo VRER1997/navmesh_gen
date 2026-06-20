@@ -21,7 +21,7 @@
   - `g.nodes.objects` = list of `{ id, category, translation, ..., bbox_3d, render_asset, room }`.
   - `g.edges` = flat list of `[parent, child]`: one `["scene", room_id]` per room, one `[room_id, obj_id]` per object.
 - **Invariant the editor must preserve:** every object has exactly one parent-room edge whose parent matches the object's `.room` field.
-- **Existing JSON indentation** is 1 space (`json.dump(..., indent=1)`); keep that to minimize diff churn.
+- **Existing JSON indentation** is 2 spaces (`build_scene_graph.py` uses `json.dump(..., indent=2)`); the write helper must match (`indent=2`) to minimize diff churn.
 
 ---
 
@@ -358,7 +358,7 @@ cp viewer_template.html room_102344193/output/scene_graph_viewer.html
 grep -c "rebuildEdges" room_102344193/output/scene_graph_viewer.html
 ```
 
-Expected: prints `3` (definition + initial call + the call inside the function body reference). The viewer should look unchanged when served (verified in Task 8); this task is a pure refactor.
+Expected: prints `2` (definition + initial call). The viewer should look unchanged when served (verified in Task 8); this task is a pure refactor.
 
 - [ ] **Step 7: Commit**
 
