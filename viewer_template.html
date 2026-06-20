@@ -316,6 +316,87 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   }
   rebuildEdges();
 
+  // ----- Edit-mode graph mutations (operate on the in-memory g, then refresh) -----
+  const edRoom = document.getElementById('edRoom');
+  const edObj = document.getElementById('edObj');
+  const edStatus = document.getElementById('edStatus');
+  function status(msg, isErr) {
+    edStatus.textContent = msg;
+    edStatus.className = isErr ? 'err' : '';
+  }
+  // Recolor an object marker to its current room's color.
+  function recolorObj(objId) {
+    const m = markerById[objId]; if (!m) return;
+    const c = roomColor[objById[objId].room] || 0xffffff;
+    m.material.color.set(c); m.material.emissive.set(c);
+  }
+  // Move an object node from its current room to targetId (both must exist).
+  function moveObject(objId, targetId) {
+    const obj = objById[objId];
+    const old = obj.room;
+    if (roomById[old]) {
+      const arr = roomById[old].object_ids;
+      const i = arr.indexOf(objId); if (i >= 0) arr.splice(i, 1);
+    }
+    g.edges = g.edges.filter(e => !(e[0] === old && e[1] === objId));
+    roomById[targetId].object_ids.push(objId);
+    g.edges.push([targetId, objId]);
+    obj.room = targetId;
+    recolorObj(objId);
+  }
+  // Remove a node's marker + label from the scene (NOT shared geometry).
+  function removeMarker(id) {
+    const m = markerById[id];
+    if (m) {
+      scene.remove(m);
+      const pi = pickable.indexOf(m); if (pi >= 0) pickable.splice(pi, 1);
+      delete markerById[id];
+    }
+    const l = labelById[id];
+    if (l) { scene.remove(l); delete labelById[id]; }
+    delete pos[id];
+  }
+  function addRel(roomId, objId) {
+    if (!roomById[roomId]) return status('未知房间: ' + roomId, true);
+    if (!objById[objId]) return status('未知物体: ' + objId, true);
+    if (objById[objId].room === roomId) return status(objId + ' 已在 ' + roomId, false);
+    moveObject(objId, roomId);
+    rebuildEdges();
+    status('已将 ' + objId + ' 加入 ' + roomId, false);
+  }
+  function delRel(roomId, objId) {
+    if (!roomById[roomId]) return status('未知房间: ' + roomId, true);
+    if (!objById[objId]) return status('未知物体: ' + objId, true);
+    if (objById[objId].room !== roomId) return status(objId + ' 不在 ' + roomId, true);
+    if (roomId === 'unassigned') return status(objId + ' 已是 unassigned', false);
+    moveObject(objId, 'unassigned');
+    rebuildEdges();
+    status('已解除 ' + objId + ' 与 ' + roomId + ' 的关系（移入 unassigned）', false);
+  }
+  function delRoom(roomId) {
+    if (roomId === 'scene' || roomId === 'unassigned')
+      return status('不能删除 ' + roomId, true);
+    if (!roomById[roomId]) return status('未知房间: ' + roomId, true);
+    for (const oid of roomById[roomId].object_ids.slice()) moveObject(oid, 'unassigned');
+    g.edges = g.edges.filter(e => e[0] !== roomId && e[1] !== roomId);
+    g.nodes.rooms = g.nodes.rooms.filter(r => r.id !== roomId);
+    delete roomById[roomId];
+    const si = g.nodes.scene.rooms.indexOf(roomId);
+    if (si >= 0) g.nodes.scene.rooms.splice(si, 1);
+    removeMarker(roomId);
+    if (selected && selected.userData.nodeId === roomId) {
+      selected = null; clearHandles(); showBBox(null);
+    }
+    rebuildEdges();
+    status('已删除房间 ' + roomId + '，其物体并入 unassigned', false);
+  }
+  document.getElementById('edAdd').addEventListener('click',
+    () => addRel(edRoom.value.trim(), edObj.value.trim()));
+  document.getElementById('edDel').addEventListener('click',
+    () => delRel(edRoom.value.trim(), edObj.value.trim()));
+  document.getElementById('edDelRoom').addEventListener('click',
+    () => delRoom(edRoom.value.trim()));
+
   controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
   controls.update();
 
