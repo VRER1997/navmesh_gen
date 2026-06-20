@@ -43,6 +43,10 @@
   #edDelRoom { background: #b23b3b !important; }
   #edDelRoom:hover { background: #c84a4a !important; }
   #saveServer { width: 100%; margin-top: 4px; }
+  #recalcRooms { width: 100%; margin-top: 4px; padding: 6px 8px; border: none;
+                 border-radius: 4px; background: #2e9e5b; color: #fff;
+                 font-size: 12px; cursor: pointer; }
+  #recalcRooms:hover { background: #36b86b; }
   #edStatus { font-size: 11px; color: #9bb39b; min-height: 14px; margin-top: 4px;
               white-space: pre-wrap; }
   #edStatus.err { color: #e88; }
@@ -102,6 +106,7 @@
       <button id="edDelRoom" title="删除 room，其物体并入 unassigned">删除房间</button>
     </div>
     <div id="edStatus"></div>
+    <button id="recalcRooms" title="按各房间当前 bbox 大小，重新判定物体归属">按大小重算归属 ⟳</button>
     <button id="saveServer">保存到服务器 ⬆</button>
     <div style="font-size:11px;color:#9aa;margin-top:6px;">选中房间后可拖动其包围盒上的红色手柄改大小。</div>
   </div>
@@ -404,12 +409,44 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     refreshSelectedInfo();
     status('已删除房间 ' + roomId + '，其物体并入 unassigned', false);
   }
+  // Re-assign every object to the smallest room whose CURRENT bbox_3d xz-footprint
+  // contains it (else 'unassigned'). Uses the box you resize with the handles, so
+  // it reflects room-size edits. Mirrors scene_graph_lib.assign_rooms' smallest-box
+  // tie-break; 'unassigned' is never a containment target, only the fallback.
+  function roomFoot(r) {
+    const b = r.bbox_3d;
+    return { xmin: b.min[0], xmax: b.max[0], zmin: b.min[2], zmax: b.max[2] };
+  }
+  function footArea(r) {
+    const f = roomFoot(r);
+    return Math.abs((f.xmax - f.xmin) * (f.zmax - f.zmin));
+  }
+  function recomputeRooms() {
+    if (!roomById['unassigned']) return status('缺少 unassigned 分组，无法重算', true);
+    const real = g.nodes.rooms.filter(r => r.id !== 'unassigned' && r.bbox_3d);
+    let changed = 0;
+    for (const o of g.nodes.objects) {
+      const x = o.translation[0], z = o.translation[2];
+      const hits = real.filter(r => {
+        const f = roomFoot(r);
+        return f.xmin <= x && x <= f.xmax && f.zmin <= z && z <= f.zmax;
+      });
+      const target = hits.length
+        ? hits.reduce((a, b) => footArea(b) < footArea(a) ? b : a).id
+        : 'unassigned';
+      if (o.room !== target) { moveObject(o.id, target); changed++; }
+    }
+    rebuildEdges();
+    refreshSelectedInfo();
+    status('按大小重算完成：' + changed + ' 个物体归属改变', false);
+  }
   document.getElementById('edAdd').addEventListener('click',
     () => addRel(edRoom.value.trim(), edObj.value.trim()));
   document.getElementById('edDel').addEventListener('click',
     () => delRel(edRoom.value.trim(), edObj.value.trim()));
   document.getElementById('edDelRoom').addEventListener('click',
     () => delRoom(edRoom.value.trim()));
+  document.getElementById('recalcRooms').addEventListener('click', recomputeRooms);
 
   controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
   controls.update();
