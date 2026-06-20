@@ -13,12 +13,13 @@ import sys
 from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from mcp_service.agent import run_agent, stream_agent
+from mcp_service.scene_graph_io import save_scene_graph
 
 # Best-effort load mcp_service/.env so SG_OPENAI_* can be set without exporting.
 try:
@@ -119,6 +120,22 @@ async def chat_stream(req: Request):
     return StreamingResponse(gen(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache",
                                       "X-Accel-Buffering": "no"})
+
+
+@app.put("/scene_graph")
+async def put_scene_graph(req: Request):
+    """Overwrite room_102344193/output/scene_graph.json with the posted graph."""
+    try:
+        body = await req.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid JSON body"},
+                            status_code=400)
+    path = os.path.join(ROOM_DIR, "output", "scene_graph.json")
+    try:
+        save_scene_graph(body, path)
+    except ValueError as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    return {"ok": True}
 
 
 # Static viewer last, so /chat takes precedence. Root = room dir so the viewer's
