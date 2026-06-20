@@ -3,10 +3,39 @@
 Run: conda run -n scenegraph python -m mcp_service.test_query
 (or with any Python; only needs the stdlib + scene_graph.json)
 """
-from mcp_service.scene_graph_query import SceneGraph
+import json
+import os
+import tempfile
+
+from mcp_service.scene_graph_query import SceneGraph, load_scene_graph
 
 TESTS = []
 def test(fn): TESTS.append(fn); return fn
+
+
+@test
+def test_load_scene_graph_reloads_on_change():
+    # load_scene_graph must reflect the latest saved file (viewer "save to server"
+    # overwrites it), not a startup snapshot.
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, "sg.json")
+    base = {"nodes": {"scene": {"id": "scene", "rooms": ["room_0"]},
+                      "rooms": [{"id": "room_0", "type": "kitchen", "object_ids": []}],
+                      "objects": []},
+            "edges": [["scene", "room_0"]]}
+    with open(p, "w") as f:
+        json.dump(base, f)
+    sg1 = load_scene_graph(p)
+    assert [r["id"] for r in sg1.list_rooms()] == ["room_0"], sg1.list_rooms()
+
+    # overwrite with a second room and bump mtime so the change is detected
+    base["nodes"]["rooms"].append({"id": "room_9", "type": "bedroom", "object_ids": []})
+    with open(p, "w") as f:
+        json.dump(base, f)
+    os.utime(p, (os.path.getmtime(p) + 10, os.path.getmtime(p) + 10))
+    sg2 = load_scene_graph(p)
+    ids = [r["id"] for r in sg2.list_rooms()]
+    assert ids == ["room_0", "room_9"], ids
 
 
 @test

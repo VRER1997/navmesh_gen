@@ -5,9 +5,8 @@ Reusable by any MCP client (Claude Desktop, langgraph via langchain-mcp-adapters
 """
 from mcp.server.fastmcp import FastMCP
 
-from mcp_service.scene_graph_query import SceneGraph
+from mcp_service.scene_graph_query import load_scene_graph
 
-sg = SceneGraph()
 mcp = FastMCP("scene-graph")
 
 
@@ -17,7 +16,7 @@ mcp = FastMCP("scene-graph")
 @mcp.tool()
 def list_rooms() -> dict:
     """List every room in the scene. Returns {"rooms": [{id, type}, ...]}."""
-    return {"rooms": sg.list_rooms()}
+    return {"rooms": load_scene_graph().list_rooms()}
 
 
 @mcp.tool()
@@ -26,7 +25,7 @@ def get_room_location(room: str) -> dict:
 
     Returns {"room": {id, type, centroid, bbox_3d}} or {"error": ...}.
     """
-    r = sg.get_room_location(room)
+    r = load_scene_graph().get_room_location(room)
     return {"room": r} if r else {"error": f"room not found: {room}"}
 
 
@@ -36,7 +35,7 @@ def get_object_location(query: str) -> dict:
 
     Returns {"objects": [{id, category, translation, bbox_3d, room}, ...]}.
     """
-    return {"objects": sg.get_object_location(query)}
+    return {"objects": load_scene_graph().get_object_location(query)}
 
 
 @mcp.tool()
@@ -45,7 +44,7 @@ def find_objects(category: str) -> dict:
 
     Returns {"objects": [...]}.
     """
-    return {"objects": sg.find_objects(category)}
+    return {"objects": load_scene_graph().find_objects(category)}
 
 
 if __name__ == "__main__":

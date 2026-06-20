@@ -72,3 +72,21 @@ class SceneGraph:
         if exact:
             return exact
         return [self._obj_view(o) for o in self.objects if q and q in o["category"].lower()]
+
+
+# --- live reload -----------------------------------------------------------
+# The viewer's "save to server" overwrites scene_graph.json while the MCP server
+# keeps running, so tools must serve the LATEST file, not a startup snapshot.
+# Cache by (path, mtime): re-parse only when the file actually changes.
+_cache = {"sg": None, "path": None, "mtime": None}
+
+
+def load_scene_graph(path=None):
+    """Return a SceneGraph for the current file, reloading it if it changed."""
+    p = path or DEFAULT_GRAPH
+    mtime = os.path.getmtime(p)
+    if _cache["sg"] is None or _cache["path"] != p or _cache["mtime"] != mtime:
+        _cache["sg"] = SceneGraph(p)
+        _cache["path"] = p
+        _cache["mtime"] = mtime
+    return _cache["sg"]
