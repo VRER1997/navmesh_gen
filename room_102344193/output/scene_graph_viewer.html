@@ -95,6 +95,9 @@
     <label class="check"><input id="langToggle" type="checkbox" /> 中文标签 (Chinese labels)</label>
   </div>
   <div class="row">
+    <label class="check"><input id="lowPerfToggle" type="checkbox" /> 低性能模式 (Low-perf: render on demand)</label>
+  </div>
+  <div class="row">
     <label class="check"><input id="editToggle" type="checkbox" /> 编辑模式 (Edit)</label>
   </div>
   <div id="editArea" style="display:none;">
@@ -165,6 +168,25 @@ const camera = new THREE.PerspectiveCamera(
   55, window.innerWidth / window.innerHeight, 0.05, 500);
 camera.position.set(-3, 12, 6);
 const controls = new OrbitControls(camera, renderer.domElement);
+
+// Low-perf mode: render on demand. Instead of a constant 60fps, in low-perf we
+// only draw during a short window after any user activity (and after async GLB
+// loads), so an idle scene costs ~0 CPU/GPU. Pixel ratio is also capped to 1 to
+// cut fragment work on HiDPI screens. Default off = original continuous render.
+const lowPerfToggle = document.getElementById('lowPerfToggle');
+let lowPerf = false, renderUntil = 0;
+function kick(ms = 400) {            // keep rendering for ms after some activity
+  const t = performance.now() + ms;
+  if (t > renderUntil) renderUntil = t;
+}
+for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown'])
+  window.addEventListener(ev, () => kick(), { passive: true });
+lowPerfToggle.addEventListener('change', () => {
+  lowPerf = lowPerfToggle.checked;
+  renderer.setPixelRatio(lowPerf ? 1 : window.devicePixelRatio);
+  onResize();         // re-apply drawing-buffer size at the new pixel ratio
+  kick(600);          // draw a few frames in the new mode
+});
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x111111);
@@ -243,6 +265,7 @@ loader.load('../hssd-hab/stages/102344193.glb',
       clipPlane.constant = def;
       clipVal.textContent = def.toFixed(2);
     }
+    kick(1500);
   },
   undefined,
   err => console.error('stage GLB load failed', err));
@@ -492,6 +515,7 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
       m.scale.set(o.scale[0], o.scale[1], o.scale[2]);
       applyClip(m);
       scene.add(m);
+      kick(1500);
     }, undefined, err => console.error('object GLB failed', o.render_asset, err));
   }
 
@@ -668,13 +692,14 @@ function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  kick();
 }
 window.addEventListener('resize', onResize);
 
 function animate() {
   requestAnimationFrame(animate);
   controls.update();
-  renderer.render(scene, camera);
+  if (!lowPerf || performance.now() < renderUntil) renderer.render(scene, camera);
 }
 animate();
 
