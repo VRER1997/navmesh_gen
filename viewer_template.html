@@ -221,6 +221,8 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
   const pickable = [];  // clickable node markers (carry userData.nodeId)
   const objById = {}; for (const o of g.nodes.objects) objById[o.id] = o;
   const roomById = {}; for (const r of g.nodes.rooms) roomById[r.id] = r;
+  const markerById = {};   // node id -> marker Mesh (objects, rooms, scene)
+  const labelById = {};    // node id -> label Sprite (objects, rooms)
 
   // object nodes at real positions (markers sit at their furniture)
   const objGeo = new THREE.SphereGeometry(0.08, 12, 12);
@@ -233,10 +235,11 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
       color: roomColor[o.room] || 0xffffff,
       emissive: roomColor[o.room] || 0xffffff, emissiveIntensity: 0.4 }));
     m.position.copy(p); m.userData.nodeId = o.id; pickable.push(m); scene.add(m);
+    markerById[o.id] = m;
     const lab = textSprite(o.category, 0.16);
     lab.position.copy(p).add(new THREE.Vector3(0, 0.16, 0));
     lab.visible = objLabelToggle.checked;
-    scene.add(lab); objLabels.push(lab);
+    scene.add(lab); objLabels.push(lab); labelById[o.id] = lab;
   }
   objLabelToggle.addEventListener('change', () => {
     for (const l of objLabels) l.visible = objLabelToggle.checked;
@@ -252,9 +255,10 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     const m = new THREE.Mesh(roomGeo, new THREE.MeshStandardMaterial({
       color: roomColor[r.id], emissive: roomColor[r.id], emissiveIntensity: 0.5 }));
     m.position.copy(p); m.userData.nodeId = r.id; pickable.push(m); scene.add(m);
+    markerById[r.id] = m;
     const lab = textSprite(r.type, 0.34);
     lab.position.copy(p).add(new THREE.Vector3(0, 0.4, 0));
-    scene.add(lab); roomLabels.push(lab);
+    scene.add(lab); roomLabels.push(lab); labelById[r.id] = lab;
   }
   const sc = g.nodes.scene.bbox;
   const center = new THREE.Vector3(
@@ -264,15 +268,23 @@ fetch('./scene_graph.json').then(r => r.json()).then(g => {
     new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff,
       emissiveIntensity: 0.4 }));
   sm.position.copy(center); sm.userData.nodeId = 'scene'; pickable.push(sm); scene.add(sm);
+  markerById['scene'] = sm;
 
-  // hierarchy edges (drawn on top so the tree stays readable through furniture)
-  const pts = [];
-  for (const [a, b] of g.edges) {
-    if (pos[a] && pos[b]) { pts.push(pos[a].clone(), pos[b].clone()); }
+  // hierarchy edges (drawn on top so the tree stays readable through furniture).
+  // Kept in a single LineSegments rebuilt from the live g.edges after edits.
+  let edgeLines = null;
+  function rebuildEdges() {
+    if (edgeLines) { scene.remove(edgeLines); edgeLines.geometry.dispose(); }
+    const pts = [];
+    for (const [a, b] of g.edges) {
+      if (pos[a] && pos[b]) { pts.push(pos[a].clone(), pos[b].clone()); }
+    }
+    const eg = new THREE.BufferGeometry().setFromPoints(pts);
+    edgeLines = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({
+      color: 0xbbbbbb, transparent: true, opacity: 0.45, depthTest: false }));
+    scene.add(edgeLines);
   }
-  const eg = new THREE.BufferGeometry().setFromPoints(pts);
-  scene.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({
-    color: 0xbbbbbb, transparent: true, opacity: 0.45, depthTest: false })));
+  rebuildEdges();
 
   controls.target.copy(new THREE.Vector3(center.x, 1, center.z));
   controls.update();
