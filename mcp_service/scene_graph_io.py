@@ -25,6 +25,7 @@ def save_scene_graph(data, path):
     try:
         with os.fdopen(fd, "w") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
+        os.chmod(tmp, 0o644)
         os.replace(tmp, target)
     except BaseException:
         if os.path.exists(tmp):
