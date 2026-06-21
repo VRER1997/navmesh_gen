@@ -49,7 +49,7 @@
     "rooms": [
       {
         "id": "room_0",
-        "type": "living_room",
+        "type": "餐厅",
         "bbox_xz": [
           [
             -4.7,
@@ -94,11 +94,11 @@
       },
       {
         "id": "room_1",
-        "type": "game_room",
+        "type": "游戏室",
         "bbox_xz": [
           [
             -9.7,
-            -9.0
+            -9
           ],
           [
             -5.9,
@@ -137,7 +137,7 @@
       },
       {
         "id": "room_2",
-        "type": "nursery",
+        "type": "客厅",
         "bbox_xz": [
           [
             -9.8,
@@ -189,7 +189,7 @@
       },
       {
         "id": "room_3",
-        "type": "kitchen",
+        "type": "厨房",
         "bbox_xz": [
           [
             -4.7,
@@ -241,7 +241,7 @@
       },
       {
         "id": "room_4",
-        "type": "bathroom",
+        "type": "卫生间",
         "bbox_xz": [
           [
             -0.1,
@@ -261,7 +261,7 @@
           "max": [
             5.047565187693744,
             2.1351600101896753,
-            -6.166406439526458
+            -6.9904390573202395
           ]
         },
         "centroid": [
@@ -270,7 +270,6 @@
           -7.97529388840503
         ],
         "object_ids": [
-          "obj_3",
           "obj_6",
           "obj_9",
           "obj_10",
@@ -285,10 +284,10 @@
       },
       {
         "id": "room_5",
-        "type": "bathroom",
+        "type": "卫生间",
         "bbox_xz": [
           [
-            1.0,
+            1,
             -5.9
           ],
           [
@@ -298,14 +297,14 @@
         ],
         "bbox_3d": {
           "min": [
-            1.3455207960979945,
+            1.6144444631232018,
             -0.0064236805304012014,
             -6.840304272760708
           ],
           "max": [
             2.5783752031814933,
-            1.7583999966774977,
-            -3.402544723823694
+            2.124324548077004,
+            -4.281290556601121
           ]
         },
         "centroid": [
@@ -319,13 +318,12 @@
           "obj_57",
           "obj_73",
           "obj_74",
-          "obj_76",
-          "obj_80"
+          "obj_76"
         ]
       },
       {
         "id": "room_6",
-        "type": "bedroom",
+        "type": "卧室",
         "bbox_xz": [
           [
             -0.2,
@@ -338,7 +336,7 @@
         ],
         "bbox_3d": {
           "min": [
-            -0.6555614816747041,
+            -0.8637632495658281,
             -0.023459632356804108,
             -4.141559560660287
           ],
@@ -366,23 +364,27 @@
           "obj_68",
           "obj_71",
           "obj_89",
-          "obj_90"
+          "obj_90",
+          "obj_2",
+          "obj_19",
+          "obj_80",
+          "obj_84"
         ]
       },
       {
         "id": "unassigned",
-        "type": "unassigned",
+        "type": "未分配",
         "bbox_xz": null,
         "bbox_3d": {
           "min": [
             -1.0045551259960495,
             -0.019812616912375642,
-            -6.780589809644383
+            -6.836993520956443
           ],
           "max": [
-            1.4945751030887926,
-            2.1443080302637276,
-            -0.6165628285590474
+            1.6289999984475783,
+            2.1351600101896753,
+            -4.281469885545402
           ]
         },
         "centroid": [
@@ -391,17 +393,15 @@
           -3.5297085784549234
         ],
         "object_ids": [
-          "obj_2",
-          "obj_19",
           "obj_61",
-          "obj_84"
+          "obj_3"
         ]
       }
     ],
     "objects": [
       {
         "id": "obj_0",
-        "category": "baby_changing_station",
+        "category": "婴儿护理台",
         "semantic_id": 10,
         "template": "3d779b56904aafa1c8f2412e4f5e4c4460098bb0",
         "translation": [
@@ -449,7 +449,7 @@
       },
       {
         "id": "obj_1",
-        "category": "baby_changing_station",
+        "category": "婴儿护理台",
         "semantic_id": 10,
         "template": "b5061af764b94e966a35149eb419152f4a3687d1",
         "translation": [
@@ -497,7 +497,7 @@
       },
       {
         "id": "obj_2",
-        "category": "plant",
+        "category": "植物",
         "semantic_id": 243,
         "template": "cb47ce31bd4309c8b3c99a1d53db43f7046cb489",
         "translation": [
@@ -541,11 +541,11 @@
           ]
         },
         "render_asset": "../hssd-hab/objects/c/cb47ce31bd4309c8b3c99a1d53db43f7046cb489.glb",
-        "room": "unassigned"
+        "room": "room_6"
       },
       {
         "id": "obj_3",
-        "category": "plant",
+        "category": "植物",
         "semantic_id": 243,
         "template": "e4c49b444dda05bdac79ad01ec10f82b735b62a1",
         "translation": [
@@ -589,11 +589,11 @@
           ]
         },
         "render_asset": "../hssd-hab/objects/e/e4c49b444dda05bdac79ad01ec10f82b735b62a1.glb",
-        "room": "room_4"
+        "room": "unassigned"
       },
       {
         "id": "obj_4",
-        "category": "cabinet",
+        "category": "柜子",
         "semantic_id": 57,
         "template": "8df45b4963699bb2f2340149b79a7229d3048184",
         "translation": [
@@ -641,7 +641,7 @@
       },
       {
         "id": "obj_5",
-        "category": "tv",
+        "category": "电视",
         "semantic_id": 369,
         "template": "1d438cf2a0be5706ffdbd1489fbfb27f712589a0",
         "translation": [
@@ -689,7 +689,7 @@
       },
       {
         "id": "obj_6",
-        "category": "hanger",
+        "category": "衣架",
         "semantic_id": 169,
         "template": "2f4e1518e7dca8f8b31ced792313bd79e09e9011",
         "translation": [
@@ -699,7 +699,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           0.7071067601131205,
           4.214684976696791e-08
         ],
@@ -737,7 +737,7 @@
       },
       {
         "id": "obj_7",
-        "category": "tray",
+        "category": "托盘",
         "semantic_id": null,
         "template": "da29f67f9ed90652128b715ef29b0d1636da5d6a",
         "translation": [
@@ -785,7 +785,7 @@
       },
       {
         "id": "obj_8",
-        "category": "mantel_clock",
+        "category": "座钟",
         "semantic_id": null,
         "template": "a50665eb9bf6c57860330bc8f492760001163607",
         "translation": [
@@ -833,7 +833,7 @@
       },
       {
         "id": "obj_9",
-        "category": "carpet",
+        "category": "地毯",
         "semantic_id": 64,
         "template": "0d2c009971e681c8943126c50ae416b50d666577",
         "translation": [
@@ -881,7 +881,7 @@
       },
       {
         "id": "obj_10",
-        "category": "carpet",
+        "category": "地毯",
         "semantic_id": 64,
         "template": "0d2c009971e681c8943126c50ae416b50d666577",
         "translation": [
@@ -890,13 +890,13 @@
           -8.23758934512199
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -929,7 +929,7 @@
       },
       {
         "id": "obj_11",
-        "category": "hanging_clothes",
+        "category": "挂衣",
         "semantic_id": 170,
         "template": "1e0ece19554ca4590786059ecf15e49c5e5cf5f5",
         "translation": [
@@ -939,7 +939,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           -0.7071067601131205,
           -4.214684976696791e-08
         ],
@@ -977,7 +977,7 @@
       },
       {
         "id": "obj_12",
-        "category": "seat",
+        "category": "座椅",
         "semantic_id": 275,
         "template": "670c0caf8cb7df8466c675d7c91f7877840f9513",
         "translation": [
@@ -987,7 +987,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           -0.7071067601131205,
           -4.214684976696791e-08
         ],
@@ -1025,7 +1025,7 @@
       },
       {
         "id": "obj_13",
-        "category": "seat",
+        "category": "座椅",
         "semantic_id": 275,
         "template": "670c0caf8cb7df8466c675d7c91f7877840f9513",
         "translation": [
@@ -1034,13 +1034,13 @@
           -8.193649757286892
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -1073,7 +1073,7 @@
       },
       {
         "id": "obj_14",
-        "category": "seat",
+        "category": "座椅",
         "semantic_id": 275,
         "template": "670c0caf8cb7df8466c675d7c91f7877840f9513",
         "translation": [
@@ -1082,13 +1082,13 @@
           -8.205939757469878
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -1121,7 +1121,7 @@
       },
       {
         "id": "obj_15",
-        "category": "seat",
+        "category": "座椅",
         "semantic_id": 275,
         "template": "670c0caf8cb7df8466c675d7c91f7877840f9513",
         "translation": [
@@ -1131,7 +1131,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           0.7071067601131205,
           4.214684976696791e-08
         ],
@@ -1169,7 +1169,7 @@
       },
       {
         "id": "obj_16",
-        "category": "carpet",
+        "category": "地毯",
         "semantic_id": 64,
         "template": "7d1667de2aee96561ab58d921d0ad053a598ae58",
         "translation": [
@@ -1179,7 +1179,7 @@
         ],
         "rotation": [
           0.7071068022599734,
-          0.0,
+          0,
           0.7071067601131198,
           4.214684976696787e-08
         ],
@@ -1217,7 +1217,7 @@
       },
       {
         "id": "obj_17",
-        "category": "arcade_game",
+        "category": "街机",
         "semantic_id": 6,
         "template": "e70cce397f9d6cb12542e6de70baeff0fc7e17e3",
         "translation": [
@@ -1265,7 +1265,7 @@
       },
       {
         "id": "obj_18",
-        "category": "arcade_game",
+        "category": "街机",
         "semantic_id": 6,
         "template": "e70cce397f9d6cb12542e6de70baeff0fc7e17e3",
         "translation": [
@@ -1313,7 +1313,7 @@
       },
       {
         "id": "obj_19",
-        "category": "wardrobe",
+        "category": "衣柜",
         "semantic_id": null,
         "template": "e432bd2619cb6eb619e6bf72ffa6a39892c92b7d",
         "translation": [
@@ -1322,13 +1322,13 @@
           -3.831019888459437
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -1357,11 +1357,11 @@
           ]
         },
         "render_asset": "../hssd-hab/objects/e/e432bd2619cb6eb619e6bf72ffa6a39892c92b7d.glb",
-        "room": "unassigned"
+        "room": "room_6"
       },
       {
         "id": "obj_20",
-        "category": "picture_frame",
+        "category": "相框",
         "semantic_id": null,
         "template": "2c1633348f01bcd9dfd81539bb4fcd3621383ea9",
         "translation": [
@@ -1409,7 +1409,7 @@
       },
       {
         "id": "obj_21",
-        "category": "baby_changing_station",
+        "category": "婴儿护理台",
         "semantic_id": 10,
         "template": "6c988f13a1ea7360d4958bb938e7910c547e7ed4",
         "translation": [
@@ -1457,7 +1457,7 @@
       },
       {
         "id": "obj_22",
-        "category": "bar",
+        "category": "吧台",
         "semantic_id": 14,
         "template": "a3e7ee889942ea04526f0c0bab67f0b255d6a17f",
         "translation": [
@@ -1505,7 +1505,7 @@
       },
       {
         "id": "obj_23",
-        "category": "picture",
+        "category": "图画",
         "semantic_id": 236,
         "template": "f1060281ecb9903623755e30cf227200b71742dc",
         "translation": [
@@ -1553,7 +1553,7 @@
       },
       {
         "id": "obj_24",
-        "category": "balcony",
+        "category": "阳台",
         "semantic_id": null,
         "template": "f927fc27c1c9849c5206f7fc15b4e7296b992572",
         "translation": [
@@ -1562,13 +1562,13 @@
           -7.998670101245011
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -1601,7 +1601,7 @@
       },
       {
         "id": "obj_25",
-        "category": "balcony",
+        "category": "阳台",
         "semantic_id": null,
         "template": "f927fc27c1c9849c5206f7fc15b4e7296b992572",
         "translation": [
@@ -1611,7 +1611,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           0.7071067601131205,
           4.214684976696791e-08
         ],
@@ -1649,7 +1649,7 @@
       },
       {
         "id": "obj_26",
-        "category": "plant",
+        "category": "植物",
         "semantic_id": 243,
         "template": "95d1e189e93694bb8eee73a64b0d84a8be5a5057",
         "translation": [
@@ -1659,7 +1659,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           0.7071067601131205,
           4.214684976696791e-08
         ],
@@ -1697,7 +1697,7 @@
       },
       {
         "id": "obj_27",
-        "category": "cabinet",
+        "category": "柜子",
         "semantic_id": null,
         "template": "9494221acb244f996e96d36178eb6d964c41dd6c",
         "translation": [
@@ -1745,7 +1745,7 @@
       },
       {
         "id": "obj_28",
-        "category": "seat",
+        "category": "座椅",
         "semantic_id": 275,
         "template": "448d008ec31f9a6e35f96e2a165a4864fbaea2d4",
         "translation": [
@@ -1793,7 +1793,7 @@
       },
       {
         "id": "obj_29",
-        "category": "seat",
+        "category": "座椅",
         "semantic_id": 275,
         "template": "448d008ec31f9a6e35f96e2a165a4864fbaea2d4",
         "translation": [
@@ -1841,7 +1841,7 @@
       },
       {
         "id": "obj_30",
-        "category": "seat",
+        "category": "座椅",
         "semantic_id": 275,
         "template": "448d008ec31f9a6e35f96e2a165a4864fbaea2d4",
         "translation": [
@@ -1889,7 +1889,7 @@
       },
       {
         "id": "obj_31",
-        "category": "couch",
+        "category": "沙发",
         "semantic_id": 94,
         "template": "88e330051d42588cce96aba4dec5a35d5336217c",
         "translation": [
@@ -1937,7 +1937,7 @@
       },
       {
         "id": "obj_32",
-        "category": "carpet",
+        "category": "地毯",
         "semantic_id": 64,
         "template": "af5520efad641bdc90f485facab8e84bf3a7f20f",
         "translation": [
@@ -1947,7 +1947,7 @@
         ],
         "rotation": [
           0.7071068022599734,
-          0.0,
+          0,
           0.7071067601131198,
           4.214684976696787e-08
         ],
@@ -1985,7 +1985,7 @@
       },
       {
         "id": "obj_33",
-        "category": "plant",
+        "category": "植物",
         "semantic_id": 243,
         "template": "ee7b9e4cf5c533737ebd058f7950ca632db5bc62",
         "translation": [
@@ -2033,7 +2033,7 @@
       },
       {
         "id": "obj_34",
-        "category": "kitchen_utensil",
+        "category": "厨具",
         "semantic_id": 186,
         "template": "b5d1b894bdc9d22be934ea4efeae007d9048add2",
         "translation": [
@@ -2081,7 +2081,7 @@
       },
       {
         "id": "obj_35",
-        "category": "mirror",
+        "category": "镜子",
         "semantic_id": 208,
         "template": "5308f862dcc5bd45f62aececd538135a03ff93d2",
         "translation": [
@@ -2129,7 +2129,7 @@
       },
       {
         "id": "obj_36",
-        "category": "baby_changing_station",
+        "category": "婴儿护理台",
         "semantic_id": 10,
         "template": "d4960da019b35da664905c729de7bd9fa233ff51",
         "translation": [
@@ -2177,7 +2177,7 @@
       },
       {
         "id": "obj_37",
-        "category": "dishwasher",
+        "category": "洗碗机",
         "semantic_id": null,
         "template": "cb3dd8f2c8de396606e0794f6effc921aff7235d",
         "translation": [
@@ -2225,7 +2225,7 @@
       },
       {
         "id": "obj_38",
-        "category": "plant",
+        "category": "植物",
         "semantic_id": 243,
         "template": "14bdc1398760aef6d8757e2dd6a1c674d7851e66",
         "translation": [
@@ -2235,7 +2235,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           0.7071067601131205,
           4.214684976696791e-08
         ],
@@ -2273,7 +2273,7 @@
       },
       {
         "id": "obj_39",
-        "category": "towel_rack",
+        "category": "毛巾架",
         "semantic_id": 362,
         "template": "af59e299ef373a1247cf6f67ba1114c3631da76d",
         "translation": [
@@ -2321,7 +2321,7 @@
       },
       {
         "id": "obj_40",
-        "category": "surfboard",
+        "category": "冲浪板",
         "semantic_id": null,
         "template": "add6ba89a44ace58e20a36248fb932b20205a5f1",
         "translation": [
@@ -2369,7 +2369,7 @@
       },
       {
         "id": "obj_41",
-        "category": "seat",
+        "category": "座椅",
         "semantic_id": 275,
         "template": "690e8c1cacddc85ec161581ea595d10d9b496ca7",
         "translation": [
@@ -2417,7 +2417,7 @@
       },
       {
         "id": "obj_42",
-        "category": "seat",
+        "category": "座椅",
         "semantic_id": 275,
         "template": "dec7a995ecf6360cb68d15b80403d604a143e389",
         "translation": [
@@ -2465,7 +2465,7 @@
       },
       {
         "id": "obj_43",
-        "category": "bed",
+        "category": "床",
         "semantic_id": 27,
         "template": "79eb16e537f29ff752b46b20b1961c491665237f",
         "translation": [
@@ -2513,7 +2513,7 @@
       },
       {
         "id": "obj_44",
-        "category": "seat",
+        "category": "座椅",
         "semantic_id": 275,
         "template": "65a7263c49e050b733ccfac3208dca20e92498ab",
         "translation": [
@@ -2561,7 +2561,7 @@
       },
       {
         "id": "obj_45",
-        "category": "lamp",
+        "category": "灯",
         "semantic_id": 192,
         "template": "cbe7567842652e9e27eb421afc713a37d05f19d0",
         "translation": [
@@ -2609,7 +2609,7 @@
       },
       {
         "id": "obj_46",
-        "category": "plant",
+        "category": "植物",
         "semantic_id": 243,
         "template": "db2f10d91d5a3a26ce56a6f9eb178c66ebc989a8",
         "translation": [
@@ -2618,13 +2618,13 @@
           -7.202549505081777
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -2657,7 +2657,7 @@
       },
       {
         "id": "obj_47",
-        "category": "bathrobe",
+        "category": "浴袍",
         "semantic_id": 21,
         "template": "da6ab8a359f639f9bbd92f51bf7ffc89f65714ee",
         "translation": [
@@ -2667,7 +2667,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           -0.7071067601131205,
           -4.214684976696791e-08
         ],
@@ -2705,7 +2705,7 @@
       },
       {
         "id": "obj_48",
-        "category": "laundry_basket",
+        "category": "洗衣篮",
         "semantic_id": 197,
         "template": "5bb8abe60b296ee6bd0846dd445da915b0d9fc1e",
         "translation": [
@@ -2714,13 +2714,13 @@
           -8.62684961397349
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -2753,7 +2753,7 @@
       },
       {
         "id": "obj_49",
-        "category": "candle",
+        "category": "蜡烛",
         "semantic_id": null,
         "template": "9cbee54a4e7bc24a5b6a9764a92c1fee1fe7381b",
         "translation": [
@@ -2801,7 +2801,7 @@
       },
       {
         "id": "obj_50",
-        "category": "animal",
+        "category": "动物",
         "semantic_id": 3,
         "template": "d413be1b49919287e484dd5cb5658c56b05aebf5",
         "translation": [
@@ -2849,7 +2849,7 @@
       },
       {
         "id": "obj_51",
-        "category": "picture_frame",
+        "category": "相框",
         "semantic_id": null,
         "template": "029c59012cbc787082f4b8725695730327daf981",
         "translation": [
@@ -2897,7 +2897,7 @@
       },
       {
         "id": "obj_52",
-        "category": "basin",
+        "category": "洗手盆",
         "semantic_id": 18,
         "template": "112675b8a4203aafe0c47dd38ec9002ebd856f07",
         "translation": [
@@ -2907,7 +2907,7 @@
         ],
         "rotation": [
           0.7071068022599734,
-          0.0,
+          0,
           0.7071067601131198,
           4.214684976696787e-08
         ],
@@ -2945,7 +2945,7 @@
       },
       {
         "id": "obj_53",
-        "category": "stool",
+        "category": "凳子",
         "semantic_id": 324,
         "template": "782f0a9b9f354f0055c0ba551ebde2f459b83a09",
         "translation": [
@@ -2954,13 +2954,13 @@
           -3.559079673345096
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -2993,7 +2993,7 @@
       },
       {
         "id": "obj_54",
-        "category": "stool",
+        "category": "凳子",
         "semantic_id": 324,
         "template": "782f0a9b9f354f0055c0ba551ebde2f459b83a09",
         "translation": [
@@ -3002,13 +3002,13 @@
           -3.5690799016308716
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -3041,7 +3041,7 @@
       },
       {
         "id": "obj_55",
-        "category": "stool",
+        "category": "凳子",
         "semantic_id": 324,
         "template": "782f0a9b9f354f0055c0ba551ebde2f459b83a09",
         "translation": [
@@ -3050,13 +3050,13 @@
           -3.5790097964400047
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -3089,7 +3089,7 @@
       },
       {
         "id": "obj_56",
-        "category": "stool",
+        "category": "凳子",
         "semantic_id": 324,
         "template": "782f0a9b9f354f0055c0ba551ebde2f459b83a09",
         "translation": [
@@ -3098,13 +3098,13 @@
           -3.591899896150821
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -3137,7 +3137,7 @@
       },
       {
         "id": "obj_57",
-        "category": "basin",
+        "category": "洗手盆",
         "semantic_id": 18,
         "template": "e5562c171fa549aae14853d5175ab72739946032",
         "translation": [
@@ -3146,10 +3146,10 @@
           -4.531629769049284
         ],
         "rotation": [
-          1.0,
+          1,
           -2.1175827467889854e-22,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "scale": [
           1.0000001192092896,
@@ -3185,7 +3185,7 @@
       },
       {
         "id": "obj_58",
-        "category": "kitchen_appliance",
+        "category": "厨房电器",
         "semantic_id": 181,
         "template": "fc4c24323baf711f6a78c9cbd02dd590e8778c8a",
         "translation": [
@@ -3194,13 +3194,13 @@
           -1.2981199444460856
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -3233,7 +3233,7 @@
       },
       {
         "id": "obj_59",
-        "category": "computer",
+        "category": "电脑",
         "semantic_id": 87,
         "template": "2efebdcc1ba9514b0deb0dfb05951341432bd26a",
         "translation": [
@@ -3243,7 +3243,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           -0.7071067601131205,
           -4.214684976696791e-08
         ],
@@ -3281,7 +3281,7 @@
       },
       {
         "id": "obj_60",
-        "category": "shower",
+        "category": "淋浴",
         "semantic_id": 288,
         "template": "c26b16c8dfdba6600221a57542782292c15e983b",
         "translation": [
@@ -3290,13 +3290,13 @@
           -8.991259038969304
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -3329,7 +3329,7 @@
       },
       {
         "id": "obj_61",
-        "category": "carpet",
+        "category": "地毯",
         "semantic_id": 64,
         "template": "49f223142cedeb34ba5f6831d20650038e2f174b",
         "translation": [
@@ -3377,7 +3377,7 @@
       },
       {
         "id": "obj_62",
-        "category": "art_frame",
+        "category": "画框",
         "semantic_id": 7,
         "template": "293c42d04758bffcc63070066170cbb1f09918cc",
         "translation": [
@@ -3425,7 +3425,7 @@
       },
       {
         "id": "obj_63",
-        "category": "shelf",
+        "category": "架子",
         "semantic_id": 282,
         "template": "058936386adb57586905a14d68fbe70719cff89b",
         "translation": [
@@ -3473,7 +3473,7 @@
       },
       {
         "id": "obj_64",
-        "category": "lamp",
+        "category": "灯",
         "semantic_id": 192,
         "template": "9d809de6424e746f09d2cc40255f635fc264eed8",
         "translation": [
@@ -3483,7 +3483,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           0.7071067601131205,
           4.214684976696791e-08
         ],
@@ -3521,7 +3521,7 @@
       },
       {
         "id": "obj_65",
-        "category": "lamp",
+        "category": "灯",
         "semantic_id": 192,
         "template": "9d809de6424e746f09d2cc40255f635fc264eed8",
         "translation": [
@@ -3530,13 +3530,13 @@
           -2.989129675082566
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -3569,7 +3569,7 @@
       },
       {
         "id": "obj_66",
-        "category": "lamp",
+        "category": "灯",
         "semantic_id": 192,
         "template": "9d809de6424e746f09d2cc40255f635fc264eed8",
         "translation": [
@@ -3578,13 +3578,13 @@
           -2.989129675082566
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -3617,7 +3617,7 @@
       },
       {
         "id": "obj_67",
-        "category": "lamp",
+        "category": "灯",
         "semantic_id": 192,
         "template": "9d809de6424e746f09d2cc40255f635fc264eed8",
         "translation": [
@@ -3627,7 +3627,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           -0.7071067601131205,
           -4.214684976696791e-08
         ],
@@ -3665,7 +3665,7 @@
       },
       {
         "id": "obj_68",
-        "category": "plant",
+        "category": "植物",
         "semantic_id": 243,
         "template": "3c163391afeb4130eadacb6ef9b6e5930329a32b",
         "translation": [
@@ -3674,13 +3674,13 @@
           -2.1086598093116287
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999998807907176
         ],
@@ -3713,7 +3713,7 @@
       },
       {
         "id": "obj_69",
-        "category": "bag",
+        "category": "包",
         "semantic_id": 11,
         "template": "45260b2b621ba5473292bcfe8995535b336b4244",
         "translation": [
@@ -3761,7 +3761,7 @@
       },
       {
         "id": "obj_70",
-        "category": "washer_dryer",
+        "category": "洗烘一体机",
         "semantic_id": 388,
         "template": "00b285ed70673826ccb6941929a64abfaf5f9239",
         "translation": [
@@ -3809,7 +3809,7 @@
       },
       {
         "id": "obj_71",
-        "category": "balcony",
+        "category": "阳台",
         "semantic_id": 12,
         "template": "688e8dde29b7a0f6d35a36a478f05050b2e5c262",
         "translation": [
@@ -3857,7 +3857,7 @@
       },
       {
         "id": "obj_72",
-        "category": "machine",
+        "category": "机器",
         "semantic_id": 203,
         "template": "6cd2dc2611c27f758c972b4874efad8c8cbd5d29",
         "translation": [
@@ -3905,7 +3905,7 @@
       },
       {
         "id": "obj_73",
-        "category": "basin",
+        "category": "洗手盆",
         "semantic_id": 18,
         "template": "cd34f9ba863367e2d2dc066ad1f70f68de2c5153",
         "translation": [
@@ -3914,10 +3914,10 @@
           -4.550430026624781
         ],
         "rotation": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "scale": [
           0.9999998807907104,
@@ -3953,7 +3953,7 @@
       },
       {
         "id": "obj_74",
-        "category": "basin",
+        "category": "洗手盆",
         "semantic_id": 18,
         "template": "bd1acc91b2bd475e72252462535820135f48607b",
         "translation": [
@@ -4001,7 +4001,7 @@
       },
       {
         "id": "obj_75",
-        "category": "picture_frame",
+        "category": "相框",
         "semantic_id": null,
         "template": "d5a65235abfa2c1307eb1ba6ee12cc6a5b34208e",
         "translation": [
@@ -4049,7 +4049,7 @@
       },
       {
         "id": "obj_76",
-        "category": "basin",
+        "category": "洗手盆",
         "semantic_id": 18,
         "template": "c8b5bac9217dd13b6eb65e0cb4dfaa2852fce3db",
         "translation": [
@@ -4097,7 +4097,7 @@
       },
       {
         "id": "obj_77",
-        "category": "toilet",
+        "category": "马桶",
         "semantic_id": 349,
         "template": "7ff8c2d48e8d49e2f1504bc83d16ef933cd7163b",
         "translation": [
@@ -4107,7 +4107,7 @@
         ],
         "rotation": [
           0.7071068022599734,
-          0.0,
+          0,
           -0.7071067601131198,
           -4.214684976696787e-08
         ],
@@ -4145,7 +4145,7 @@
       },
       {
         "id": "obj_78",
-        "category": "cabinet",
+        "category": "柜子",
         "semantic_id": 57,
         "template": "fcaebfe141f5a16bffdb8599c50551150353010c",
         "translation": [
@@ -4193,7 +4193,7 @@
       },
       {
         "id": "obj_79",
-        "category": "bathrobe",
+        "category": "浴袍",
         "semantic_id": 21,
         "template": "23ec75b0ef2ac85d6830b065b810e12f05cd083d",
         "translation": [
@@ -4203,7 +4203,7 @@
         ],
         "rotation": [
           0.7071068022599734,
-          0.0,
+          0,
           0.7071067601131198,
           4.214684976696787e-08
         ],
@@ -4241,7 +4241,7 @@
       },
       {
         "id": "obj_80",
-        "category": "mirror",
+        "category": "镜子",
         "semantic_id": 208,
         "template": "7cb71427fd80d85e04a601e04c9b9db866d355c9",
         "translation": [
@@ -4285,11 +4285,11 @@
           ]
         },
         "render_asset": "../hssd-hab/objects/7/7cb71427fd80d85e04a601e04c9b9db866d355c9.glb",
-        "room": "room_5"
+        "room": "room_6"
       },
       {
         "id": "obj_81",
-        "category": "table",
+        "category": "桌子",
         "semantic_id": 336,
         "template": "468c7b290805e59fc57bfd0792437889e4fa4403",
         "translation": [
@@ -4337,7 +4337,7 @@
       },
       {
         "id": "obj_82",
-        "category": "table",
+        "category": "桌子",
         "semantic_id": 336,
         "template": "752f77d7c0349b81c201fcc71650970170382456",
         "translation": [
@@ -4385,7 +4385,7 @@
       },
       {
         "id": "obj_83",
-        "category": "decorative_&_living_accessories",
+        "category": "装饰摆件",
         "semantic_id": null,
         "template": "51a22c69abd300c67c0b53c7045d1e7f2db52cfb",
         "translation": [
@@ -4395,7 +4395,7 @@
         ],
         "rotation": [
           0.7071068022599728,
-          0.0,
+          0,
           -0.7071067601131205,
           -4.214684976696791e-08
         ],
@@ -4433,7 +4433,7 @@
       },
       {
         "id": "obj_84",
-        "category": "basket",
+        "category": "篮子",
         "semantic_id": 19,
         "template": "f564f2a2e73741e74899b75e16df4d8555a0cae3",
         "translation": [
@@ -4442,13 +4442,13 @@
           -3.852884663171473
         ],
         "rotation": [
-          1.0,
+          1,
           -2.1175827467889854e-22,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "scale": [
-          1.0,
+          1,
           0.9999998807907176,
           0.9999997615814422
         ],
@@ -4477,11 +4477,11 @@
           ]
         },
         "render_asset": "../hssd-hab/objects/f/f564f2a2e73741e74899b75e16df4d8555a0cae3.glb",
-        "room": "unassigned"
+        "room": "room_6"
       },
       {
         "id": "obj_85",
-        "category": "door",
+        "category": "门",
         "semantic_id": null,
         "template": "210-0",
         "translation": [
@@ -4529,7 +4529,7 @@
       },
       {
         "id": "obj_86",
-        "category": "window",
+        "category": "窗户",
         "semantic_id": null,
         "template": "218-23",
         "translation": [
@@ -4577,7 +4577,7 @@
       },
       {
         "id": "obj_87",
-        "category": "window",
+        "category": "窗户",
         "semantic_id": null,
         "template": "3755-0",
         "translation": [
@@ -4625,7 +4625,7 @@
       },
       {
         "id": "obj_88",
-        "category": "window",
+        "category": "窗户",
         "semantic_id": null,
         "template": "3755-0",
         "translation": [
@@ -4673,7 +4673,7 @@
       },
       {
         "id": "obj_89",
-        "category": "window",
+        "category": "窗户",
         "semantic_id": null,
         "template": "3755-0",
         "translation": [
@@ -4721,7 +4721,7 @@
       },
       {
         "id": "obj_90",
-        "category": "window",
+        "category": "窗户",
         "semantic_id": null,
         "template": "3755-0",
         "translation": [
@@ -4769,7 +4769,7 @@
       },
       {
         "id": "obj_91",
-        "category": "door",
+        "category": "门",
         "semantic_id": null,
         "template": "4076-2",
         "translation": [
@@ -4781,7 +4781,7 @@
           -8.742277562616284e-08,
           -5.210803853528463e-15,
           0.9999999999999962,
-          0.0
+          0
         ],
         "scale": [
           -1.0000000000000153,
@@ -4817,7 +4817,7 @@
       },
       {
         "id": "obj_92",
-        "category": "window",
+        "category": "窗户",
         "semantic_id": null,
         "template": "5775-0",
         "translation": [
@@ -4865,7 +4865,7 @@
       },
       {
         "id": "obj_93",
-        "category": "window",
+        "category": "窗户",
         "semantic_id": null,
         "template": "218-23",
         "translation": [
@@ -4913,7 +4913,7 @@
       },
       {
         "id": "obj_94",
-        "category": "window",
+        "category": "窗户",
         "semantic_id": null,
         "template": "4718-0",
         "translation": [
@@ -5224,10 +5224,6 @@
     ],
     [
       "room_4",
-      "obj_3"
-    ],
-    [
-      "room_4",
       "obj_6"
     ],
     [
@@ -5295,10 +5291,6 @@
       "obj_76"
     ],
     [
-      "room_5",
-      "obj_80"
-    ],
-    [
       "scene",
       "room_6"
     ],
@@ -5360,18 +5352,26 @@
     ],
     [
       "unassigned",
+      "obj_61"
+    ],
+    [
+      "room_6",
       "obj_2"
     ],
     [
       "unassigned",
+      "obj_3"
+    ],
+    [
+      "room_6",
       "obj_19"
     ],
     [
-      "unassigned",
-      "obj_61"
+      "room_6",
+      "obj_80"
     ],
     [
-      "unassigned",
+      "room_6",
       "obj_84"
     ]
   ]
